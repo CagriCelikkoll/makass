@@ -15,3 +15,50 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# Makass
+
+Berberler için çok dükkânlı online randevu sistemi. Sonraki adımlarda bu dosya ürün ve teknik referanstır.
+
+## Ürün
+
+- Her berberin kendi sayfası vardır: `/{slug}` (ör. `/ahmet-berber`). Müşteri giriş yapmadan hizmet ve gün seçer, boş saatleri görür, ad, soyad ve telefon girerek randevu alır.
+- Berber `/panel` üzerinden giriş yapar (Supabase Auth, e-posta + şifre). Randevuları görür, iptal eder, telefonla arayan müşteri için elle randevu ekler. Çalışma saatlerini, molaları, kapalı günleri ve hizmetleri yönetir; belirli saatleri kapatabilir.
+- İlk sürümde dükkânda tek çalışan vardır. Personel seçimi yoktur; ileride eklenecek.
+- Saat dilimi: `Europe/Istanbul`. Arayüz dili Türkçe. Tasarım mobil önceliklidir.
+- Müşteri rezervasyonu `book_appointment` ile yapılır. Dolu aralıklar `get_busy_ranges` ile okunur. Bu fonksiyon isim ve telefon dönmez.
+
+## Teknoloji
+
+- Next.js 16 (App Router, TypeScript). `src/` dizini yok.
+- Tailwind CSS v4 ve shadcn/ui.
+- Supabase (Postgres + Auth). `@supabase/supabase-js` ve `@supabase/ssr`.
+- Tarih: `date-fns` ve `date-fns-tz`.
+- Doğrulama: `zod`.
+- Paket yöneticisi: npm.
+
+## Klasör yapısı
+
+```
+app/                  App Router sayfaları
+components/ui/        shadcn/ui bileşenleri
+lib/supabase/         tarayıcı istemcisi, sunucu istemcisi, oturum yenileme
+lib/types.ts          tablo ve fonksiyon tipleri
+lib/utils.ts          shadcn cn yardımcısı
+proxy.ts              Next.js 16 istek sınırı (eski adı middleware)
+supabase/migrations/  SQL şeması
+supabase/seed.sql     demo dükkân
+```
+
+Next.js 16, `middleware.ts` dosyasını `proxy.ts` olarak yeniden adlandırdı. Oturum yenileme ve `/panel` koruması `proxy.ts` içindedir. Giriş yapmamış istek `/giris` adresine gider. `/giris` sayfası bu adımda yok.
+
+## Kurallar
+
+- Arayüz metinleri Türkçe. Kullanıcıya görünen tarih ve saatler `Europe/Istanbul`.
+- Aynı dükkânda örtüşen iki aktif randevu veritabanında imkânsızdır. Kısıt: `appointments_no_overlap` (`btree_gist`, yarı açık `tstzrange`). İptal edilmiş randevu saati boşa çıkarır.
+- Anonim rol `appointments` ve `time_off` tablolarını doğrudan okuyamaz ve yazamaz. Müşteri adı ve telefonu anonim istemciye dönmez. Dolu saatler yalnızca `get_busy_ranges` ile, isimsiz aralık olarak okunur.
+- Dükkân sahibi (`auth.uid() = shops.owner_id`) kendi dükkânının satırlarında tam yetkilidir.
+- `SUPABASE_SERVICE_ROLE_KEY` yalnızca sunucuda kullanılır. `NEXT_PUBLIC_` yapılmaz, tarayıcı istemcisine verilmez, repoya yazılmaz.
+- Haftanın günü `working_hours.weekday` alanında 0 = Pazartesi … 6 = Pazar.
+- Online rezervasyon hata kodları (`P0001` mesajı): `SHOP_NOT_FOUND`, `SHOP_INACTIVE`, `SERVICE_INVALID`, `INVALID_NAME`, `INVALID_PHONE`, `INVALID_TIME`, `TOO_LATE`, `OUT_OF_WINDOW`, `OUTSIDE_HOURS`, `DUPLICATE_PHONE`, `SLOT_TAKEN`. `TOO_LATE`, başlangıcın `now() + min_notice_minutes` öncesinde olmasıdır. `OUT_OF_WINDOW`, dükkân saat diliminde bugünden itibaren `booking_window_days` takvim gününün dışıdır.
+

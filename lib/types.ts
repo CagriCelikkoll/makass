@@ -1,0 +1,85 @@
+export type AppointmentStatus =
+  | "confirmed"
+  | "cancelled"
+  | "completed"
+  | "no_show";
+
+export type AppointmentSource = "online" | "manual";
+
+export type BookingErrorCode =
+  | "SHOP_NOT_FOUND"
+  | "SHOP_INACTIVE"
+  | "SERVICE_INVALID"
+  | "INVALID_NAME"
+  | "INVALID_PHONE"
+  | "INVALID_TIME"
+  | "TOO_LATE"
+  | "OUT_OF_WINDOW"
+  | "OUTSIDE_HOURS"
+  | "DUPLICATE_PHONE"
+  | "SLOT_TAKEN";
+
+export type Shop = {
+  id: string;
+  owner_id: string;
+  slug: string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  timezone: string;
+  slot_step_minutes: number;
+  booking_window_days: number;
+  min_notice_minutes: number;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type Service = {
+  id: string;
+  shop_id: string;
+  name: string;
+  duration_minutes: number;
+  price: number | null;
+  is_active: boolean;
+  sort_order: number;
+};
+
+export type WorkingHours = {
+  id: string;
+  shop_id: string;
+  /** 0 = Pazartesi … 6 = Pazar */
+  weekday: number;
+  is_closed: boolean;
+  open_time: string | null;
+  close_time: string | null;
+  break_start: string | null;
+  break_end: string | null;
+};
+
+export type TimeOff = {
+  id: string;
+  shop_id: string;
+  starts_at: string;
+  ends_at: string;
+  reason: string | null;
+};
+
+export type Appointment = {
+  id: string;
+  shop_id: string;
+  service_id: string | null;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  starts_at: string;
+  ends_at: string;
+  status: AppointmentStatus;
+  source: AppointmentSource;
+  note: string | null;
+  created_at: string;
+};
+
+export type BusyRange = {
+  starts_at: string;
+  ends_at: string;
+};

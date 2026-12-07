@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Makass
 
-## Getting Started
+Berberler için çok dükkânlı online randevu sistemi. Müşteri `/{slug}` üzerinden randevu alır; berber `/panel` üzerinden dükkânını yönetir.
 
-First, run the development server:
+## Gereksinimler
+
+- Node.js 20+
+- npm
+- Bir Supabase projesi
+
+## Kurulum
+
+1. Bağımlılıklar:
+
+```bash
+npm install
+```
+
+2. Ortam değişkenleri. `.env.local.example` dosyasını `.env.local` olarak kopyala ve Supabase proje ayarlarındaki değerleri yaz:
+
+```bash
+copy .env.local.example .env.local
+```
+
+| Değişken | Nereden |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → API → Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API → anon public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → service_role key |
+
+`SUPABASE_SERVICE_ROLE_KEY` satır güvenliğini aşar. Yalnızca sunucu tarafında durur; tarayıcıya veya `NEXT_PUBLIC_` önekine koyma.
+
+3. Şemayı kur. Supabase Dashboard → SQL Editor → New query. `supabase/migrations/0001_init.sql` dosyasının tamamını yapıştırıp çalıştır. Betik tek seferde çalışır.
+
+4. Berber kullanıcısı. Authentication → Users → Add user. E-posta ve şifre ile bir kullanıcı oluştur, kullanıcının UUID'sini kopyala.
+
+5. Demo verisi. `supabase/seed.sql` içindeki `owner_id` değerini bu UUID ile değiştir. Dosyada şu not var: "Supabase'de oluşturduğun kullanıcının id'sini buraya yaz". Sonra dosyayı SQL Editor'de çalıştır.
+
+Demo dükkânın adresi `demo-berber` olur. Saç (30 dk), Sakal (20 dk) ve Saç+Sakal (45 dk) hizmetleri; Pazartesi–Cumartesi 09:00–20:00, 13:00–14:00 mola; Pazar kapalı.
+
+6. Geliştirme sunucusu:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Ana sayfa [http://localhost:3000](http://localhost:3000) adresinde açılır.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Çakışma kontrolü
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Aynı dükkânda örtüşen iki randevu veritabanında reddedilir. `appointments` tablosundaki `appointments_no_overlap` kısıtı, iptal edilmemiş randevular için `[starts_at, ends_at)` aralıklarının çakışmasını engeller.
 
-## Learn More
+SQL Editor'de (postgres rolü RLS'i aşar) denemek için önce dükkân kimliğini al:
 
-To learn more about Next.js, take a look at the following resources:
+```sql
+select id from public.shops where slug = 'demo-berber';
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Ardından iki örtüşen satır ekle. İkincisi `23P01` (exclusion_violation) ile düşer:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sql
+insert into public.appointments (
+  shop_id, first_name, last_name, phone, starts_at, ends_at, source
+) values
+  (
+    'SHOP_ID',
+    'Ali',
+    'Yılmaz',
+    '+905551110001',
+    '2026-12-10 10:00:00+03',
+    '2026-12-10 10:30:00+03',
+    'manual'
+  ),
+  (
+    'SHOP_ID',
+    'Veli',
+    'Demir',
+    '+905551110002',
+    '2026-12-10 10:15:00+03',
+    '2026-12-10 10:45:00+03',
+    'manual'
+  );
+```
 
-## Deploy on Vercel
+İptal edilmiş bir randevu (`status = 'cancelled'`) aynı saati boşaltır. Müşteri kaydı `book_appointment` fonksiyonundan gelir; anonim rol tabloyu doğrudan okuyamaz.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Komutlar
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run dev
+npm run build
+npm run lint
+```
