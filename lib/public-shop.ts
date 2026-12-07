@@ -1,6 +1,7 @@
 import { cache } from "react";
 
 import { isReservedSlug } from "@/lib/reserved-slugs";
+import { parseSiteContent, parseTheme, type SiteContent, type SiteTheme } from "@/lib/site-schema";
 import { createClient } from "@/lib/supabase/server";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -104,3 +105,100 @@ export const getBookableShop = cache(
     };
   },
 );
+
+export type SiteService = PublicService & {
+  description: string | null;
+  image_url: string | null;
+};
+
+export type GalleryItem = {
+  id: string;
+  kind: "image" | "instagram" | "youtube";
+  url: string;
+  caption: string | null;
+  sort_order: number;
+};
+
+export type PublicSite = PublicBookingData & {
+  showPrices: boolean;
+  theme: SiteTheme;
+  content: SiteContent;
+  siteServices: SiteService[];
+  gallery: GalleryItem[];
+};
+
+export const getPublicSite = cache(async (slug: string): Promise<PublicSite | null> => {
+  const base = await getBookableShop(slug);
+  if (!base) return null;
+
+  const supabase = await createClient();
+  const { data: shop } = await supabase
+    .from("shops")
+    .select("id")
+    .eq("slug", base.shop.slug)
+    .maybeSingle();
+
+  if (!shop) return null;
+
+  const [siteResult, galleryResult, servicesResult] = await Promise.all([
+    supabase
+      .from("shop_sites")
+      .select("theme, content, show_prices")
+      .eq("shop_id", shop.id)
+      .maybeSingle(),
+    supabase
+      .from("gallery_items")
+      .select("id, kind, url, caption, sort_order")
+      .eq("shop_id", shop.id)
+      .order("sort_order"),
+    supabase
+      .from("services")
+      .select("id, name, description, image_url, duration_minutes, price, sort_order")
+      .eq("shop_id", shop.id)
+      .eq("is_active", true)
+      .order("sort_order"),
+  ]);
+
+  const siteRow = siteResult.error ? null : siteResult.data;
+  const services = servicesResult.error
+    ? base.services.map((service) => ({
+        ...service,
+        description: null,
+        image_url: null,
+      }))
+    : (servicesResult.data ?? []).map((service) => ({
+        id: service.id,
+        name: service.name,
+        duration_minutes: service.duration_minutes,
+        price: toPrice(service.price),
+        sort_order: service.sort_order,
+        description: service.description,
+        image_url: service.image_url,
+      }));
+
+  const gallery = (galleryResult.error ? [] : (galleryResult.data ?? [])).flatMap(
+    (item) => {
+      if (item.kind !== "image" && item.kind !== "instagram" && item.kind !== "youtube") {
+        return [];
+      }
+      return [
+        {
+          id: item.id,
+          kind: item.kind,
+          url: item.url,
+          caption: item.caption,
+          sort_order: item.sort_order,
+        },
+      ];
+    },
+  );
+
+  return {
+    ...base,
+    showPrices: siteRow?.show_prices ?? false,
+    theme: parseTheme(siteRow?.theme),
+    content: parseSiteContent(siteRow?.content),
+    siteServices: services,
+    gallery,
+  };
+});

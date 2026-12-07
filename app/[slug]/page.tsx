@@ -1,27 +1,54 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import { io } from "next/cache";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { BookingFlow } from "@/components/booking/booking-flow";
-import { buildBookingDays } from "@/lib/booking-days";
-import { getBookableShop } from "@/lib/public-shop";
+import { ShopFrame } from "@/components/site/shop-frame";
+import { ShopSite } from "@/components/site/shop-site";
+import { getPublicSite } from "@/lib/public-shop";
+import { shopWeekday } from "@/lib/availability";
+import { buildPublicHours } from "@/lib/site-hours";
+import { hairSalonJsonLd } from "@/lib/site-jsonld";
 
 export const instant = false;
+
+async function requestOrigin() {
+  const headerList = await headers();
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "";
+  const proto = headerList.get("x-forwarded-proto") ?? "https";
+  return host ? `${proto}://${host}` : "";
+}
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  await connection();
+  await io();
   const { slug } = await params;
-  const data = await getBookableShop(slug);
-  if (!data) return { title: "MakaSs" };
+  const site = await getPublicSite(slug);
+  if (!site) return { title: "MakaSs" };
+
+  const hero = site.content.hero;
+  const title = hero
+    ? `${site.shop.name} | ${hero.titleLine1} ${hero.titleLine2}`
+    : site.shop.name;
+  const description = hero?.subtitle ?? `${site.shop.name} berber`;
+  const origin = await requestOrigin();
+  const url = origin ? `${origin}/${site.shop.slug}` : `/${site.shop.slug}`;
 
   return {
-    title: `${data.shop.name} — Online Randevu | MakaSs`,
-    description: `${data.shop.name} için online randevu alın.`,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "website",
+      locale: "tr_TR",
+      images: hero?.imageUrl ? [{ url: hero.imageUrl }] : undefined,
+    },
   };
 }
 
@@ -30,40 +57,51 @@ export default async function ShopPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  await connection();
+  await io();
   const { slug } = await params;
-  const data = await getBookableShop(slug);
-  if (!data) notFound();
+  const site = await getPublicSite(slug);
+  if (!site) notFound();
 
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex min-h-dvh w-full max-w-lg items-center px-4">
-          <p className="text-sm text-muted-foreground">Yükleniyor…</p>
+        <main className="mx-auto flex min-h-dvh max-w-6xl items-center px-4">
+          <p className="text-sm" style={{ color: "var(--site-muted)" }}>
+            Yükleniyor…
+          </p>
         </main>
       }
     >
-      <ShopBooking data={data} />
+      <ShopClock site={site} />
     </Suspense>
   );
 }
 
-async function ShopBooking({
-  data,
+async function ShopClock({
+  site,
 }: {
-  data: NonNullable<Awaited<ReturnType<typeof getBookableShop>>>;
+  site: NonNullable<Awaited<ReturnType<typeof getPublicSite>>>;
 }) {
-  await connection();
-  const days = buildBookingDays({
-    now: new Date(),
-    timeZone: data.shop.timezone,
-    bookingWindowDays: data.shop.booking_window_days,
-    workingHours: data.workingHours,
+  await io();
+  const today = shopWeekday(new Date(), site.shop.timezone);
+  const hours = buildPublicHours(site.workingHours, today);
+  const origin = await requestOrigin();
+  const url = origin ? `${origin}/${site.shop.slug}` : `/${site.shop.slug}`;
+  const jsonLd = hairSalonJsonLd({
+    name: site.shop.name,
+    url,
+    phone: site.content.contact?.phone ?? site.shop.phone,
+    address: site.content.contact?.address ?? site.shop.address,
+    hours: site.workingHours,
   });
 
   return (
-    <main>
-      <BookingFlow shop={data.shop} services={data.services} days={days} />
-    </main>
+    <ShopFrame theme={site.theme}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <ShopSite site={site} hours={hours} />
+    </ShopFrame>
   );
 }
