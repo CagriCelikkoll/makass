@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 
 import { BookingFlow } from "@/components/booking/booking-flow";
@@ -27,6 +28,7 @@ export default async function ShopPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  await connection();
   const { slug } = await params;
   const data = await getBookableShop(slug);
   if (!data) notFound();

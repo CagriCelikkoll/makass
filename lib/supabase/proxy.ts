@@ -56,9 +56,16 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const isAuthenticated = Boolean(data?.claims);
 
-  if (!isAuthenticated && panelRequest) {
+  const redirectPath = !isAuthenticated && panelRequest
+    ? "/giris"
+    : isAuthenticated && request.nextUrl.pathname === "/giris"
+      ? "/panel"
+      : null;
+
+  if (redirectPath) {
     const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/giris";
+    redirectUrl.pathname = redirectPath;
+    redirectUrl.search = "";
     const redirectResponse = NextResponse.redirect(redirectUrl);
     copySessionHeaders(supabaseResponse, redirectResponse);
     return redirectResponse;

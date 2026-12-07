@@ -69,8 +69,8 @@ export type Appointment = {
   shop_id: string;
   service_id: string | null;
   first_name: string;
-  last_name: string;
-  phone: string;
+  last_name: string | null;
+  phone: string | null;
   starts_at: string;
   ends_at: string;
   status: AppointmentStatus;
