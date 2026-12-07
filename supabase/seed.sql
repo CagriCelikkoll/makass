@@ -3,7 +3,7 @@
 
 insert into public.shops (owner_id, slug, name, phone, address)
 values (
-  '00000000-0000-0000-0000-000000000000', -- Supabase'de oluşturduğun kullanıcının id'sini buraya yaz
+  'f8a3cc52-c4ef-4df0-91f6-38464043182f', -- Supabase'de oluşturduğun kullanıcının id'sini buraya yaz
   'demo-berber',
   'Demo Berber',
   '+905551112233',

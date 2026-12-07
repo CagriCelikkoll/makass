@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Makass",
+  title: "MakaSs",
   description: "Berberler için online randevu",
 };
 
@@ -23,7 +23,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="tr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body
+        className={`${geistSans.className} flex min-h-dvh flex-col bg-background font-sans text-foreground antialiased`}
+      >
+        {children}
+      </body>
     </html>
   );
 }
