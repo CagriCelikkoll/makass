@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+
 import { createClient } from "@/lib/supabase/server";
 
 export type OwnedShop = {
@@ -24,6 +26,7 @@ export async function requireOwnedShop(): Promise<
     }
   | { ok: false; reason: "auth" | "shop" }
 > {
+  await connection();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;

@@ -1,16 +1,27 @@
 import type { ReactNode } from "react";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
-import { Toaster } from "@/components/ui/sonner";
 import { PanelShell } from "@/components/panel/panel-shell";
+import { Toaster } from "@/components/ui/sonner";
 import { requireOwnedShop } from "@/lib/panel-auth";
 
 export const instant = false;
 
-export default async function PanelLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default function PanelLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <p className="px-4 py-6 text-sm text-muted-foreground">Yükleniyor…</p>
+      }
+    >
+      <PanelFrame>{children}</PanelFrame>
+    </Suspense>
+  );
+}
+
+async function PanelFrame({ children }: { children: ReactNode }) {
+  await connection();
   const access = await requireOwnedShop();
 
   return (

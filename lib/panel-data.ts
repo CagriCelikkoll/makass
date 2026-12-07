@@ -151,6 +151,7 @@ export async function loadPanelDay(requestedDay: string | undefined) {
 }
 
 export async function loadPanelSettings() {
+  await connection();
   const access = await requireOwnedShop();
   if (!access.ok) return access;
 
