@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import { LoginForm } from "@/app/giris/login-form";
+import { PanelTheme } from "@/components/panel/panel-theme";
+import { DEFAULT_THEME } from "@/lib/site-schema";
 
 export const metadata: Metadata = {
   title: "Giriş | MakaSs",
@@ -8,12 +10,21 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4">
-      <div>
-        <p className="text-sm text-muted-foreground">MakaSs</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Panele giriş</h1>
-      </div>
-      <LoginForm />
-    </main>
+    <PanelTheme theme={{ ...DEFAULT_THEME }}>
+      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4">
+        <div>
+          <p className="text-xs tracking-[0.2em]" style={{ color: "var(--site-brand)" }}>
+            MakaSs
+          </p>
+          <h1
+            className="mt-3 text-4xl"
+            style={{ fontFamily: "var(--font-site-display), serif" }}
+          >
+            Panele giriş
+          </h1>
+        </div>
+        <LoginForm />
+      </main>
+    </PanelTheme>
   );
 }

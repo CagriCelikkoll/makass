@@ -53,7 +53,7 @@ export function LoginForm() {
           {error}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending} className="h-12">
+      <Button type="submit" disabled={pending} className="site-btn site-btn-primary h-12 w-full">
         {pending ? "Giriş yapılıyor…" : "Giriş yap"}
       </Button>
     </form>

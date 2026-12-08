@@ -5,7 +5,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 
 export const HALF_HOUR_TIMES = Array.from({ length: 48 }, (_, index) => {
@@ -44,7 +43,9 @@ export function TimeSelect({
       onValueChange={(next) => onChange(!next || next === "none" ? "" : next)}
     >
       <SelectTrigger className="h-12 w-full" aria-label={ariaLabel}>
-        <SelectValue placeholder={allowEmpty ? emptyLabel : "Saat"} />
+        <span className="flex flex-1 text-left">
+          {current || (allowEmpty ? emptyLabel : "Saat")}
+        </span>
       </SelectTrigger>
       <SelectContent className="max-h-64">
         {allowEmpty ? <SelectItem value="none">{emptyLabel}</SelectItem> : null}

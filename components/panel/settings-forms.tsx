@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import {
@@ -75,7 +75,7 @@ function ProfileForm({ shop }: { shop: OwnedShop }) {
         });
       }}
     >
-      <h2 className="font-semibold">Dükkân</h2>
+      <h2 className="panel-eyebrow">Dükkân</h2>
       <Label htmlFor="shop-name">Ad</Label>
       <Input id="shop-name" value={name} onChange={(event) => setName(event.target.value)} className="h-12 px-3" />
       <Label htmlFor="shop-phone">Telefon</Label>
@@ -118,7 +118,7 @@ function HoursForm({ initial }: { initial: WorkingDayInput[] }) {
         });
       }}
     >
-      <h2 className="font-semibold">Çalışma saatleri</h2>
+      <h2 className="panel-eyebrow">Çalışma saatleri</h2>
       {days.map((day) => (
         <div key={day.weekday} className="flex flex-col gap-2 rounded-xl border p-3">
           <div className="flex items-center justify-between">
@@ -133,10 +133,35 @@ function HoursForm({ initial }: { initial: WorkingDayInput[] }) {
           </div>
           {!day.is_closed ? (
             <div className="grid grid-cols-2 gap-2">
-              <TimeSelect aria-label="Açılış" value={day.open_time ?? ""} onChange={(value) => update(day.weekday, { open_time: value })} />
-              <TimeSelect aria-label="Kapanış" value={day.close_time ?? ""} onChange={(value) => update(day.weekday, { close_time: value })} />
-              <TimeSelect aria-label="Mola başlangıcı" allowEmpty emptyLabel="Mola yok" value={day.break_start ?? ""} onChange={(value) => update(day.weekday, { break_start: value })} />
-              <TimeSelect aria-label="Mola bitişi" allowEmpty emptyLabel="Mola yok" value={day.break_end ?? ""} onChange={(value) => update(day.weekday, { break_end: value })} />
+              <TimeField label="Açılış">
+                <TimeSelect aria-label="Açılış" value={day.open_time ?? ""} onChange={(value) => update(day.weekday, { open_time: value })} />
+              </TimeField>
+              <TimeField label="Kapanış">
+                <TimeSelect aria-label="Kapanış" value={day.close_time ?? ""} onChange={(value) => update(day.weekday, { close_time: value })} />
+              </TimeField>
+              <TimeField label="Mola başlangıç">
+                <TimeSelect
+                  aria-label="Mola başlangıç"
+                  allowEmpty
+                  emptyLabel="Mola yok"
+                  value={day.break_start ?? ""}
+                  onChange={(value) =>
+                    update(
+                      day.weekday,
+                      value ? { break_start: value } : { break_start: "", break_end: "" },
+                    )
+                  }
+                />
+              </TimeField>
+              <TimeField label="Mola bitiş">
+                <TimeSelect
+                  aria-label="Mola bitiş"
+                  allowEmpty
+                  emptyLabel="Mola yok"
+                  value={day.break_end ?? ""}
+                  onChange={(value) => update(day.weekday, { break_end: value })}
+                />
+              </TimeField>
             </div>
           ) : null}
         </div>
@@ -147,6 +172,23 @@ function HoursForm({ initial }: { initial: WorkingDayInput[] }) {
 }
 
 type ServiceDraft = PanelService & { key: string };
+
+function TimeField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs" style={{ color: "var(--site-muted)" }}>
+        {label}
+      </span>
+      {children}
+    </div>
+  );
+}
 
 function ServicesForm({ initial }: { initial: PanelService[] }) {
   const [rows, setRows] = useState<ServiceDraft[]>(
@@ -184,7 +226,7 @@ function ServicesForm({ initial }: { initial: PanelService[] }) {
         });
       }}
     >
-      <h2 className="font-semibold">Hizmetler</h2>
+      <h2 className="panel-eyebrow">Hizmetler</h2>
       {rows.map((row, index) => (
         <div key={row.key} className="flex flex-col gap-2 rounded-xl border p-3">
           <Input value={row.name} onChange={(event) => setRows(updateRow(rows, index, { name: event.target.value }))} className="h-12 px-3" aria-label="Hizmet adı" />
@@ -260,7 +302,7 @@ function RulesForm({ shop }: { shop: OwnedShop }) {
         });
       }}
     >
-      <h2 className="font-semibold">Randevu ayarları</h2>
+      <h2 className="panel-eyebrow">Randevu ayarları</h2>
       <Label htmlFor="slot-step">Slot aralığı</Label>
       <select
         id="slot-step"

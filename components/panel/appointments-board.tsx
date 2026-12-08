@@ -75,6 +75,7 @@ export function AppointmentsBoard(props: Props) {
   }
 
   const canMarkPresence = props.day <= props.today;
+  const highlightedId = highlightAppointment(props.appointments);
 
   function setStatus(
     id: string,
@@ -125,6 +126,7 @@ export function AppointmentsBoard(props: Props) {
               key={entry.item.id}
               appointment={entry.item}
               pending={pending}
+              highlighted={entry.item.id === highlightedId}
               canMarkPresence={canMarkPresence}
               onComplete={() => setStatus(entry.item.id, "completed")}
               onNoShow={() => setStatus(entry.item.id, "no_show")}
@@ -138,6 +140,7 @@ export function AppointmentsBoard(props: Props) {
             key={appointment.id}
             appointment={appointment}
             pending={pending}
+            highlighted={false}
             canMarkPresence={canMarkPresence}
             onComplete={() => setStatus(appointment.id, "completed")}
             onNoShow={() => setStatus(appointment.id, "no_show")}
@@ -149,7 +152,7 @@ export function AppointmentsBoard(props: Props) {
 
       <Button
         type="button"
-        className="fixed right-4 bottom-20 z-40 size-14 rounded-full text-2xl md:bottom-6"
+        className="site-btn site-btn-primary fixed right-4 bottom-20 z-40 size-14 rounded-full text-2xl md:bottom-6"
         onClick={() => setManualOpen(true)}
         aria-label="Randevu ekle"
       >
@@ -190,10 +193,26 @@ export function AppointmentsBoard(props: Props) {
   );
 }
 
+function highlightAppointment(appointments: PanelAppointment[]) {
+  const now = Date.now();
+  const active = appointments.filter((item) => item.status !== "cancelled");
+  const current = active.find((item) => {
+    const start = Date.parse(item.startsAt);
+    const end = Date.parse(item.endsAt);
+    return start <= now && now < end;
+  });
+  if (current) return current.id;
+  const upcoming = active
+    .filter((item) => Date.parse(item.startsAt) > now)
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  return upcoming[0]?.id;
+}
+
 function AppointmentCard({
   appointment,
   pending,
   canMarkPresence,
+  highlighted,
   onComplete,
   onNoShow,
   onRestore,
@@ -202,6 +221,7 @@ function AppointmentCard({
   appointment: PanelAppointment;
   pending: boolean;
   canMarkPresence: boolean;
+  highlighted: boolean;
   onComplete: () => void;
   onNoShow: () => void;
   onRestore: () => void;
@@ -218,14 +238,22 @@ function AppointmentCard({
     : null;
 
   return (
-    <Card className={cn(cancelled && "opacity-50")}>
+    <Card
+      className={cn(cancelled && "opacity-70")}
+      data-hl={highlighted ? "1" : "0"}
+      style={
+        highlighted
+          ? { boxShadow: "inset 0 0 0 1px var(--site-brand)" }
+          : undefined
+      }
+    >
       <CardContent className="flex flex-col gap-3">
-        <div className={cn("flex items-start justify-between gap-3", cancelled && "line-through")}>
-          <div>
-            <p className="font-medium">
+        <div className="flex items-start justify-between gap-3">
+          <div className={cn(cancelled && "line-through")}>
+            <p className="text-lg font-semibold">
               {appointment.startLabel}–{appointment.endLabel}
             </p>
-            <p>{name}</p>
+            <p className="text-base">{name}</p>
             <p className="text-sm text-muted-foreground">
               {appointment.serviceName ?? "Hizmet"}
             </p>
@@ -247,21 +275,21 @@ function AppointmentCard({
           </div>
         </div>
         {appointment.phone ? (
-          <div className="flex gap-2 text-sm">
+          <div className="flex gap-4 text-base">
             {tel ? (
-              <a href={tel} className="underline">
+              <a href={tel} className="underline underline-offset-4" style={{ color: "var(--site-brand-soft)" }}>
                 {formatTrMobile(appointment.phone)}
               </a>
             ) : null}
             {whatsApp ? (
-              <a href={whatsApp} className="underline">
+              <a href={whatsApp} className="underline underline-offset-4" style={{ color: "var(--site-brand-soft)" }}>
                 WhatsApp
               </a>
             ) : null}
           </div>
         ) : null}
         {marked ? (
-          <Button type="button" variant="outline" className="h-9 w-fit px-3 text-xs" disabled={pending} onClick={onRestore}>
+          <Button type="button" variant="outline" className="h-11 w-fit px-3 text-xs" disabled={pending} onClick={onRestore}>
             Geri al
           </Button>
         ) : !cancelled ? (
