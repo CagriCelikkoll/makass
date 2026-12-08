@@ -75,7 +75,7 @@ function ProfileForm({ shop }: { shop: OwnedShop }) {
         });
       }}
     >
-      <h2 className="font-semibold">Dükkân</h2>
+      <h2 className="panel-eyebrow">Dükkân</h2>
       <Label htmlFor="shop-name">Ad</Label>
       <Input id="shop-name" value={name} onChange={(event) => setName(event.target.value)} className="h-12 px-3" />
       <Label htmlFor="shop-phone">Telefon</Label>
@@ -118,7 +118,7 @@ function HoursForm({ initial }: { initial: WorkingDayInput[] }) {
         });
       }}
     >
-      <h2 className="font-semibold">Çalışma saatleri</h2>
+      <h2 className="panel-eyebrow">Çalışma saatleri</h2>
       {days.map((day) => (
         <div key={day.weekday} className="flex flex-col gap-2 rounded-xl border p-3">
           <div className="flex items-center justify-between">
@@ -184,7 +184,7 @@ function ServicesForm({ initial }: { initial: PanelService[] }) {
         });
       }}
     >
-      <h2 className="font-semibold">Hizmetler</h2>
+      <h2 className="panel-eyebrow">Hizmetler</h2>
       {rows.map((row, index) => (
         <div key={row.key} className="flex flex-col gap-2 rounded-xl border p-3">
           <Input value={row.name} onChange={(event) => setRows(updateRow(rows, index, { name: event.target.value }))} className="h-12 px-3" aria-label="Hizmet adı" />
@@ -260,7 +260,7 @@ function RulesForm({ shop }: { shop: OwnedShop }) {
         });
       }}
     >
-      <h2 className="font-semibold">Randevu ayarları</h2>
+      <h2 className="panel-eyebrow">Randevu ayarları</h2>
       <Label htmlFor="slot-step">Slot aralığı</Label>
       <select
         id="slot-step"

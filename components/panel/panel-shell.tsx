@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { signOut } from "@/app/panel/actions";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const tabs = [
@@ -42,48 +41,61 @@ export function PanelShell({
     window.setTimeout(() => setCopied(false), 2000);
   }
 
+  const letter = (shopName ?? "M").trim().charAt(0).toLocaleUpperCase("tr") || "M";
+
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[220px_1fr]">
-      <aside className="hidden border-r md:flex md:flex-col md:gap-6 md:p-4">
-        <div>
-          <p className="text-sm text-muted-foreground">MakaSs</p>
-          <p className="font-semibold">{shopName ?? "Panel"}</p>
+      <aside
+        className="hidden border-r md:flex md:flex-col md:gap-8 md:p-5"
+        style={{ background: "var(--site-bg)", borderColor: "var(--site-border)" }}
+      >
+        <div className="flex items-center gap-3">
+          <span
+            className="grid size-10 place-items-center rounded-full border text-sm"
+            style={{ borderColor: "var(--site-brand)", color: "var(--site-brand)", fontFamily: "var(--font-site-display), serif" }}
+          >
+            {letter}
+          </span>
+          <p className="font-medium">{shopName ?? "Panel"}</p>
         </div>
         <PanelNav pathname={pathname} className="flex flex-col gap-1" />
       </aside>
       <div className="flex min-h-dvh flex-col">
-        <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
-          <p className="truncate text-base font-semibold">
-            {shopName ?? "Panel"}
-          </p>
-          <div className="flex shrink-0 items-center gap-2">
+        <header
+          className="flex items-center justify-between gap-3 border-b px-4 py-3"
+          style={{ borderColor: "var(--site-border)" }}
+        >
+          <p className="truncate font-medium md:hidden">{shopName ?? "Panel"}</p>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {bookingUrl ? (
               <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-10"
-                  onClick={copyLink}
-                >
+                <button type="button" className="site-btn site-btn-secondary h-11 px-3" onClick={copyLink}>
                   {copied ? "Kopyalandı" : "Randevu linkim"}
-                </Button>
+                </button>
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(`Randevu almak için: ${bookingUrl}`)}`}
-                  className="inline-flex h-10 items-center rounded-lg border px-3 text-sm"
+                  className="site-btn site-btn-secondary h-11 px-3"
                 >
                   Paylaş
                 </a>
               </>
             ) : null}
             <form action={signOut}>
-              <Button type="submit" variant="ghost" className="h-10">
+              <button
+                type="submit"
+                className="h-11 px-2 text-sm underline-offset-4 hover:underline"
+                style={{ color: "var(--site-muted)" }}
+              >
                 Çıkış yap
-              </Button>
+              </button>
             </form>
           </div>
         </header>
         <div className="flex-1 px-4 py-4 pb-24 md:pb-6">{children}</div>
-        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t bg-background md:hidden">
+        <nav
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t md:hidden"
+          style={{ background: "var(--site-bg)", borderColor: "var(--site-border)" }}
+        >
           <PanelNav pathname={pathname} className="contents" />
         </nav>
       </div>
@@ -110,9 +122,12 @@ function PanelNav({
             key={tab.href}
             href={tab.href}
             className={cn(
-              "flex h-14 items-center justify-center text-sm md:h-10 md:justify-start md:rounded-lg md:px-3",
-              active && "font-semibold md:bg-muted",
+              "flex h-14 items-center justify-center border-t-2 border-transparent text-sm md:h-11 md:justify-start md:border-t-0 md:border-l-2 md:px-3",
             )}
+            style={{
+              color: active ? "var(--site-brand)" : "var(--site-muted)",
+              borderColor: active ? "var(--site-brand)" : "transparent",
+            }}
           >
             {tab.label}
           </Link>

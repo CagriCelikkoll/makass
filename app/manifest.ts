@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "MakaSs",
     start_url: "/panel",
     display: "standalone",
-    background_color: "#fafafa",
-    theme_color: "#171717",
+    background_color: "#0A0F18",
+    theme_color: "#0A0F18",
     icons: [
       {
         src: "/icons/icon-192.png",
