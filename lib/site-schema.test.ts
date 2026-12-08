@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_THEME, parseSiteContent, parseTheme } from "@/lib/site-schema";
+import {
+  DEFAULT_THEME,
+  parseImageSrc,
+  parseSiteContent,
+  parseTheme,
+} from "@/lib/site-schema";
 
 const hero = {
   eyebrow: "2006'DAN BERİ",
@@ -35,6 +40,29 @@ describe("parseSiteContent", () => {
     const content = parseSiteContent(null);
     expect(content.hero).toBeNull();
     expect(content.closing).toBeNull();
+  });
+});
+
+describe("parseImageSrc", () => {
+  it("tam URL ve site içi yolu kabul eder", () => {
+    for (const src of ["https://cdn.example.com/a.webp", "/shops/a/hero.webp"]) {
+      expect(parseImageSrc(src)).toBe(src);
+    }
+  });
+
+  it("diğer değerleri reddeder", () => {
+    for (const src of ["", "hero.webp", "//example.com/a.webp", "javascript:alert(1)", null]) {
+      expect(parseImageSrc(src)).toBeNull();
+    }
+  });
+
+  it("hero mobil görseli isteğe bağlıdır", () => {
+    const imageUrl = "/shops/a/hero.webp";
+    expect(parseSiteContent({ hero: { ...hero, imageUrl } }).hero?.imageUrl).toBe(imageUrl);
+    expect(
+      parseSiteContent({ hero: { ...hero, imageUrl, imageUrlMobile: "/m.webp" } }).hero
+        ?.imageUrlMobile,
+    ).toBe("/m.webp");
   });
 });
 

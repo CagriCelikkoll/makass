@@ -1,14 +1,31 @@
 import { z } from "zod";
 
+import { isLocalImage } from "@/lib/image-src";
+
 const text = z.string().trim().min(1);
 const hex = z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/);
+
+/** Tam http(s) adresi ya da "/" ile başlayan site içi yol. */
+export const imageSrcSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) =>
+      isLocalImage(value) || (/^https?:\/\//i.test(value) && URL.canParse(value)),
+  );
+
+export function parseImageSrc(value: unknown): string | null {
+  const parsed = imageSrcSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
 
 export const heroSchema = z.object({
   eyebrow: text,
   titleLine1: text,
   titleLine2: text,
   subtitle: text,
-  imageUrl: z.string().trim().url().optional(),
+  imageUrl: imageSrcSchema.optional(),
+  imageUrlMobile: imageSrcSchema.optional(),
 });
 
 export const statsSchema = z

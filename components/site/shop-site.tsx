@@ -14,11 +14,13 @@ import {
 
 import { AboutSection } from "@/components/site/about-section";
 import { GalleryGrid } from "@/components/site/gallery-grid";
+import { HeroImage } from "@/components/site/hero-image";
 import { Eyebrow, Section, SectionHeading } from "@/components/site/section";
 import { SiteHeader } from "@/components/site/site-header";
 import { formatTrMobile, toTelHref, toWhatsAppHref } from "@/lib/phone";
 import type { PublicSite } from "@/lib/public-shop";
 import type { PublicHourLine } from "@/lib/site-hours";
+import { isLocalImage } from "@/lib/image-src";
 import { cn } from "@/lib/utils";
 
 const hygieneIcons = [ShieldCheck, Sparkles, Wind, Droplets];
@@ -68,20 +70,17 @@ export function ShopSite({
       />
 
       {content.hero ? (
-        <section className="relative flex min-h-[88dvh] items-center overflow-hidden">
+        <section
+          className={cn(
+            "relative flex items-center overflow-hidden",
+            content.hero.imageUrl ? "site-hero-photo min-h-svh" : "min-h-[88dvh]",
+          )}
+        >
           {content.hero.imageUrl ? (
-            <>
-              <Image
-                src={content.hero.imageUrl}
-                alt=""
-                fill
-                priority
-                unoptimized
-                className="object-cover"
-                sizes="100vw"
-              />
-              <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--site-bg)_72%,transparent)]" />
-            </>
+            <HeroImage
+              desktop={content.hero.imageUrl}
+              mobile={content.hero.imageUrlMobile}
+            />
           ) : (
             <div aria-hidden="true" className="site-hero-glow absolute inset-0">
               <span className="site-display absolute top-1/2 right-[-4vw] -translate-y-1/2 text-[clamp(22rem,50vw,46rem)] leading-none text-(--site-brand) opacity-[0.06] select-none lg:right-[4vw]">
@@ -187,7 +186,7 @@ export function ShopSite({
                       src={service.image_url}
                       alt=""
                       fill
-                      unoptimized
+                      unoptimized={!isLocalImage(service.image_url)}
                       className="object-cover"
                       sizes="(max-width: 768px) 100vw, 50vw"
                     />

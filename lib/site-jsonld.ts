@@ -11,6 +11,22 @@ const SCHEMA_DAYS = [
   "Sunday",
 ] as const;
 
+/** "Mahalle, sokak no, İlçe/İl" biçimindeki adresi parçalarına ayırır. */
+export function postalAddress(address: string) {
+  const match = /^(.+),\s*([\p{L} ]+)\/([\p{L} ]+)$/u.exec(address.trim());
+  return {
+    "@type": "PostalAddress",
+    ...(match
+      ? {
+          streetAddress: match[1].trim(),
+          addressLocality: match[2].trim(),
+          addressRegion: match[3].trim(),
+        }
+      : { streetAddress: address.trim() }),
+    addressCountry: "TR",
+  };
+}
+
 export function hairSalonJsonLd({
   name,
   url,
@@ -44,9 +60,7 @@ export function hairSalonJsonLd({
     name,
     url,
     ...(phone ? { telephone: phone } : {}),
-    ...(address
-      ? { address: { "@type": "PostalAddress", streetAddress: address } }
-      : {}),
+    ...(address ? { address: postalAddress(address) } : {}),
     ...(openingHoursSpecification.length ? { openingHoursSpecification } : {}),
   };
 }

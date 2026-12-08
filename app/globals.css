@@ -206,6 +206,30 @@
     );
   }
 
+  /* Genel karartma + üst menü ve alt kenar için geçiş + yazının olduğu sol taraf. */
+  .site-hero-shade {
+    --shade: color-mix(in srgb, var(--site-bg) 45%, transparent);
+    background:
+      linear-gradient(
+        to right,
+        var(--site-bg),
+        color-mix(in srgb, var(--site-bg) 40%, transparent)
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--site-bg) 80%, transparent),
+        transparent 9rem,
+        transparent 75%,
+        var(--site-bg)
+      ),
+      linear-gradient(var(--shade), var(--shade));
+  }
+
+  /* Fotoğraf üstünde soluk yazı okunmaz; hero içinde ana yazı rengine yaklaştır. */
+  .site-hero-photo {
+    --site-muted: color-mix(in srgb, var(--site-text) 88%, var(--site-bg));
+  }
+
   .site-vip {
     border: 1px solid var(--site-brand);
     border-radius: 6px;
@@ -221,6 +245,19 @@
   @media (width >= 48rem) {
     .site-section {
       padding-block: 8rem;
+    }
+
+    .site-hero-shade {
+      background:
+        linear-gradient(to right, var(--site-bg), transparent 75%),
+        linear-gradient(
+          to bottom,
+          color-mix(in srgb, var(--site-bg) 80%, transparent),
+          transparent 9rem,
+          transparent 75%,
+          var(--site-bg)
+        ),
+        linear-gradient(var(--shade), var(--shade));
     }
   }
 

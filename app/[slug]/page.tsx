@@ -10,6 +10,7 @@ import { getPublicSite } from "@/lib/public-shop";
 import { shopWeekday } from "@/lib/availability";
 import { buildPublicHours } from "@/lib/site-hours";
 import { hairSalonJsonLd } from "@/lib/site-jsonld";
+import { isLocalImage } from "@/lib/image-src";
 
 export const instant = false;
 
@@ -37,6 +38,11 @@ export async function generateMetadata({
   const description = hero?.subtitle ?? `${site.shop.name} berber`;
   const origin = await requestOrigin();
   const url = origin ? `${origin}/${site.shop.slug}` : `/${site.shop.slug}`;
+  // Paylaşım görseli tam adres ister; site içi yol alan adıyla tamamlanır.
+  const image =
+    hero?.imageUrl && isLocalImage(hero.imageUrl)
+      ? origin && `${origin}${hero.imageUrl}`
+      : hero?.imageUrl;
 
   return {
     title,
@@ -47,7 +53,7 @@ export async function generateMetadata({
       url,
       type: "website",
       locale: "tr_TR",
-      images: hero?.imageUrl ? [{ url: hero.imageUrl }] : undefined,
+      images: image ? [{ url: image }] : undefined,
     },
   };
 }

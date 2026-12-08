@@ -1,7 +1,13 @@
 import { cache } from "react";
 
 import { isReservedSlug } from "@/lib/reserved-slugs";
-import { parseSiteContent, parseTheme, type SiteContent, type SiteTheme } from "@/lib/site-schema";
+import {
+  parseImageSrc,
+  parseSiteContent,
+  parseTheme,
+  type SiteContent,
+  type SiteTheme,
+} from "@/lib/site-schema";
 import { createClient } from "@/lib/supabase/server";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -173,7 +179,7 @@ export const getPublicSite = cache(async (slug: string): Promise<PublicSite | nu
         price: toPrice(service.price),
         sort_order: service.sort_order,
         description: service.description,
-        image_url: service.image_url,
+        image_url: parseImageSrc(service.image_url),
       }));
 
   const gallery = (galleryResult.error ? [] : (galleryResult.data ?? [])).flatMap(
@@ -181,11 +187,13 @@ export const getPublicSite = cache(async (slug: string): Promise<PublicSite | nu
       if (item.kind !== "image" && item.kind !== "instagram" && item.kind !== "youtube") {
         return [];
       }
+      const url = item.kind === "image" ? parseImageSrc(item.url) : item.url;
+      if (!url) return [];
       return [
         {
           id: item.id,
           kind: item.kind,
-          url: item.url,
+          url,
           caption: item.caption,
           sort_order: item.sort_order,
         },
