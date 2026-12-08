@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { signOut } from "@/app/panel/actions";
+import { ShopMark } from "@/components/site/shop-logo";
 import { cn } from "@/lib/utils";
 
 const tabs = [
@@ -18,10 +19,12 @@ const subscribeNever = () => () => {};
 export function PanelShell({
   shopName,
   slug,
+  markUrl,
   children,
 }: {
   shopName: string | null;
   slug: string | null;
+  markUrl?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -41,8 +44,6 @@ export function PanelShell({
     window.setTimeout(() => setCopied(false), 2000);
   }
 
-  const letter = (shopName ?? "M").trim().charAt(0).toLocaleUpperCase("tr") || "M";
-
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[220px_1fr]">
       <aside
@@ -50,22 +51,20 @@ export function PanelShell({
         style={{ background: "var(--site-bg)", borderColor: "var(--site-border)" }}
       >
         <div className="flex items-center gap-3">
-          <span
-            className="grid size-10 place-items-center rounded-full border text-sm"
-            style={{ borderColor: "var(--site-brand)", color: "var(--site-brand)", fontFamily: "var(--font-site-display), serif" }}
-          >
-            {letter}
-          </span>
+          <ShopMark name={shopName ?? "M"} markUrl={markUrl} />
           <p className="font-medium">{shopName ?? "Panel"}</p>
         </div>
         <PanelNav pathname={pathname} className="flex flex-col gap-1" />
       </aside>
       <div className="flex min-h-dvh flex-col">
         <header
-          className="flex items-center justify-between gap-3 border-b px-4 py-3"
+          className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3"
           style={{ borderColor: "var(--site-border)" }}
         >
-          <p className="truncate font-medium md:hidden">{shopName ?? "Panel"}</p>
+          <div className="flex w-full min-w-0 items-center gap-3 md:hidden">
+            <ShopMark name={shopName ?? "M"} markUrl={markUrl} />
+            <p className="truncate font-medium">{shopName ?? "Panel"}</p>
+          </div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {bookingUrl ? (
               <>

@@ -1,3 +1,4 @@
+import { isLocalImage } from "@/lib/image-src";
 import type { PublicHourRow } from "@/lib/site-hours";
 import { formatDayClock } from "@/lib/site-hours";
 
@@ -28,17 +29,29 @@ export function postalAddress(address: string) {
   };
 }
 
+/**
+ * Arama motorları için logonun tam adresi. Site içi .webp logonun yanında
+ * aynı adla .png sürümü bulunur (logo-gold.webp → logo-gold.png).
+ */
+export function jsonLdLogoUrl(logoUrl: string | undefined, origin: string) {
+  if (!logoUrl) return null;
+  if (!isLocalImage(logoUrl)) return logoUrl;
+  return origin ? `${origin}${logoUrl.replace(/\.webp$/i, ".png")}` : null;
+}
+
 export function hairSalonJsonLd({
   name,
   url,
   phone,
   address,
+  logo,
   hours,
 }: {
   name: string;
   url: string;
   phone: string | null;
   address: string | null;
+  logo: string | null;
   hours: PublicHourRow[];
 }) {
   const openingHoursSpecification = hours.flatMap((row) => {
@@ -60,6 +73,7 @@ export function hairSalonJsonLd({
     "@type": "HairSalon",
     name,
     url,
+    ...(logo ? { logo } : {}),
     ...(phone ? { telephone: phone } : {}),
     ...(address ? { address: postalAddress(address) } : {}),
     ...(openingHoursSpecification.length ? { openingHoursSpecification } : {}),

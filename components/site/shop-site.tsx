@@ -16,6 +16,7 @@ import { AboutSection } from "@/components/site/about-section";
 import { GalleryGrid } from "@/components/site/gallery-grid";
 import { HeroImage } from "@/components/site/hero-image";
 import { Eyebrow, Section, SectionHeading } from "@/components/site/section";
+import { ShopLogo } from "@/components/site/shop-logo";
 import { SiteHeader } from "@/components/site/site-header";
 import { formatTrMobile, toTelHref, toWhatsAppHref } from "@/lib/phone";
 import type { PublicSite } from "@/lib/public-shop";
@@ -60,6 +61,7 @@ export function ShopSite({
       <SiteHeader
         slug={shop.slug}
         name={shop.name}
+        markUrl={content.brand?.markUrl}
         visible={{
           about: content.about !== null,
           services: siteServices.length > 0,
@@ -356,6 +358,13 @@ export function ShopSite({
               {content.closing.quote}
             </p>
           ) : null}
+          {content.brand?.logoUrl ? (
+            <ShopLogo
+              src={content.brand.logoUrl}
+              alt={`${shop.name} logosu`}
+              className="mb-10 w-[180px] md:w-[220px]"
+            />
+          ) : null}
           <h2 className="site-display text-4xl leading-tight md:text-5xl">
             {content.closing.ctaTitle}
           </h2>
@@ -370,6 +379,13 @@ export function ShopSite({
       ) : null}
 
       <footer className="border-t border-(--site-border) px-5 py-10 text-center text-sm text-(--site-muted)">
+        {content.brand?.logoUrl ? (
+          <ShopLogo
+            src={content.brand.logoUrl}
+            alt=""
+            className="mx-auto mb-5 w-[120px]"
+          />
+        ) : null}
         <p className="text-(--site-text)">{shop.name}</p>
         <p className="mt-3">
           <Link

@@ -6,9 +6,11 @@ import { Suspense } from "react";
 
 import { BookingFlow } from "@/components/booking/booking-flow";
 import { ShopFrame } from "@/components/site/shop-frame";
+import { ShopMark } from "@/components/site/shop-logo";
 import { buildBookingDays } from "@/lib/booking-days";
 import { formatTrMobile, toTelHref } from "@/lib/phone";
 import { getBookableShop, getPublicSite } from "@/lib/public-shop";
+import { brandIcons } from "@/lib/site-metadata";
 import { DEFAULT_THEME } from "@/lib/site-schema";
 
 export const instant = false;
@@ -22,10 +24,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const data = await getBookableShop(slug);
   if (!data) return { title: "MakaSs" };
+  const site = await getPublicSite(slug);
 
   return {
     title: `${data.shop.name} — Online Randevu | MakaSs`,
     description: `${data.shop.name} için online randevu alın.`,
+    ...brandIcons(site?.content.brand),
   };
 }
 
@@ -66,7 +70,6 @@ async function BookingClock({
     bookingWindowDays: data.shop.booking_window_days,
     workingHours: data.workingHours,
   });
-  const letter = data.shop.name.trim().charAt(0).toLocaleUpperCase("tr") || "M";
   const site = await getPublicSite(data.shop.slug);
   const telHref = data.shop.phone ? toTelHref(data.shop.phone) : null;
   // Fiyat gizliyse istemciye de gönderilmez.
@@ -85,12 +88,7 @@ async function BookingClock({
             ← Siteye dön
           </Link>
           <div className="flex items-center gap-4">
-            <span
-              aria-hidden="true"
-              className="site-display grid size-12 shrink-0 place-items-center rounded-full border border-(--site-brand) text-lg text-(--site-brand)"
-            >
-              {letter}
-            </span>
+            <ShopMark name={data.shop.name} markUrl={site?.content.brand?.markUrl} />
             <h1 className="site-display text-3xl leading-tight">{data.shop.name}</h1>
           </div>
           {telHref && data.shop.phone ? (
