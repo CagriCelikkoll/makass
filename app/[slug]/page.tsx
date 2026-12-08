@@ -9,7 +9,8 @@ import { ShopSite } from "@/components/site/shop-site";
 import { getPublicSite } from "@/lib/public-shop";
 import { shopWeekday } from "@/lib/availability";
 import { buildPublicHours } from "@/lib/site-hours";
-import { hairSalonJsonLd } from "@/lib/site-jsonld";
+import { hairSalonJsonLd, jsonLdLogoUrl } from "@/lib/site-jsonld";
+import { brandIcons } from "@/lib/site-metadata";
 import { isLocalImage } from "@/lib/image-src";
 
 export const instant = false;
@@ -47,6 +48,7 @@ export async function generateMetadata({
   return {
     title,
     description,
+    ...brandIcons(site.content.brand),
     openGraph: {
       title,
       description,
@@ -98,6 +100,7 @@ async function ShopClock({
     url,
     phone: site.content.contact?.phone ?? site.shop.phone,
     address: site.content.contact?.address ?? site.shop.address,
+    logo: jsonLdLogoUrl(site.content.brand?.logoUrl, origin),
     hours: site.workingHours,
   });
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 
+import { ShopMark } from "@/components/site/shop-logo";
 import { cn } from "@/lib/utils";
 
 function subscribeScroll(onChange: () => void) {
@@ -13,10 +14,12 @@ function subscribeScroll(onChange: () => void) {
 export function SiteHeader({
   slug,
   name,
+  markUrl,
   visible,
 }: {
   slug: string;
   name: string;
+  markUrl?: string;
   visible: {
     about: boolean;
     services: boolean;
@@ -39,7 +42,6 @@ export function SiteHeader({
     // Adres ve çalışma saatleri iletişim bölümündedir.
     { href: "#iletisim", label: "Konum", show: visible.location },
   ].filter((item) => item.show);
-  const letter = name.trim().charAt(0).toLocaleUpperCase("tr") || "M";
 
   return (
     <header
@@ -50,11 +52,9 @@ export function SiteHeader({
           : "border-transparent bg-transparent",
       )}
     >
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-5">
-        <a href="#top" className="flex min-w-0 items-center gap-3">
-          <span className="site-display grid size-10 shrink-0 place-items-center rounded-full border border-(--site-brand) text-base text-(--site-brand)">
-            {letter}
-          </span>
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-5 sm:gap-3">
+        <a href="#top" className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <ShopMark name={name} markUrl={markUrl} />
           <span className="truncate text-sm font-medium">{name}</span>
         </a>
         <nav className="ml-auto hidden items-center gap-7 text-sm lg:flex">
@@ -70,7 +70,7 @@ export function SiteHeader({
         </nav>
         <Link
           href={`/${slug}/randevu`}
-          className="site-btn site-btn-primary ml-auto min-h-10 shrink-0 px-4 lg:ml-4"
+          className="site-btn site-btn-primary ml-auto min-h-10 shrink-0 px-3 sm:px-4 lg:ml-4"
         >
           Randevu Al
         </Link>

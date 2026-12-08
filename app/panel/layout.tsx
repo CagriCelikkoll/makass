@@ -6,7 +6,7 @@ import { PanelShell } from "@/components/panel/panel-shell";
 import { PanelTheme } from "@/components/panel/panel-theme";
 import { Toaster } from "@/components/ui/sonner";
 import { requireOwnedShop } from "@/lib/panel-auth";
-import { DEFAULT_THEME, parseTheme, type SiteTheme } from "@/lib/site-schema";
+import { DEFAULT_THEME, parseSiteContent, parseTheme, type SiteTheme } from "@/lib/site-schema";
 
 export const instant = false;
 
@@ -26,13 +26,15 @@ async function PanelFrame({ children }: { children: ReactNode }) {
   await connection();
   const access = await requireOwnedShop();
   let theme: SiteTheme = { ...DEFAULT_THEME };
+  let markUrl: string | undefined;
   if (access.ok) {
     const { data } = await access.supabase
       .from("shop_sites")
-      .select("theme")
+      .select("theme, content")
       .eq("shop_id", access.shop.id)
       .maybeSingle();
     theme = parseTheme(data?.theme);
+    markUrl = parseSiteContent(data?.content).brand?.markUrl;
   }
 
   return (
@@ -40,6 +42,7 @@ async function PanelFrame({ children }: { children: ReactNode }) {
       <PanelShell
         shopName={access.ok ? access.shop.name : null}
         slug={access.ok ? access.shop.slug : null}
+        markUrl={markUrl}
       >
         {access.ok ? (
           children

@@ -64,6 +64,14 @@ export const closingSchema = z.object({
   ctaText: text,
 });
 
+/** Logo ve ikonlar. Verilmeyenlerin yerine harf monogramı ve MakaSs ikonu kullanılır. */
+export const brandSchema = z.object({
+  logoUrl: imageSrcSchema.optional(),
+  markUrl: imageSrcSchema.optional(),
+  iconUrl: imageSrcSchema.optional(),
+  appleIconUrl: imageSrcSchema.optional(),
+});
+
 export const themeSchema = z.object({
   bg: hex,
   surface: hex,
@@ -94,6 +102,7 @@ export type SiteHygiene = z.infer<typeof hygieneSchema>;
 export type SiteVip = z.infer<typeof vipSchema>;
 export type SiteContact = z.infer<typeof contactSchema>;
 export type SiteClosing = z.infer<typeof closingSchema>;
+export type SiteBrand = z.infer<typeof brandSchema>;
 
 export type SiteContent = {
   hero: SiteHero | null;
@@ -103,6 +112,7 @@ export type SiteContent = {
   vip: SiteVip | null;
   contact: SiteContact | null;
   closing: SiteClosing | null;
+  brand: SiteBrand | null;
 };
 
 function section<T>(schema: z.ZodType<T>, value: unknown): T | null {
@@ -127,5 +137,6 @@ export function parseSiteContent(value: unknown): SiteContent {
     vip: section(vipSchema, bag.vip),
     contact: section(contactSchema, bag.contact),
     closing: section(closingSchema, bag.closing),
+    brand: section(brandSchema, bag.brand),
   };
 }

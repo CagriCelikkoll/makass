@@ -15,6 +15,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "MakaSs",
   description: "Berberler için online randevu",
+  // Dosya kuralı (app/favicon.ico) dükkân sayfalarına da eklenirdi; böyle geçersiz kılınabiliyor.
+  icons: { icon: "/favicon.ico" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

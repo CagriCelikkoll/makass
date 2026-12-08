@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { postalAddress } from "@/lib/site-jsonld";
+import { jsonLdLogoUrl, postalAddress } from "@/lib/site-jsonld";
+
+describe("jsonLdLogoUrl", () => {
+  it("site içi logoyu alan adıyla ve png olarak verir", () => {
+    expect(jsonLdLogoUrl("/shops/a/logo.webp", "https://example.com")).toBe(
+      "https://example.com/shops/a/logo.png",
+    );
+  });
+
+  it("tam adresi değiştirmez, logo yoksa boş döner", () => {
+    const url = "https://cdn.example.com/logo.webp";
+    expect(jsonLdLogoUrl(url, "https://example.com")).toBe(url);
+    expect(jsonLdLogoUrl(undefined, "https://example.com")).toBeNull();
+  });
+});
 
 describe("postalAddress", () => {
   it("sondaki ilçe/il bilgisini ayırır", () => {

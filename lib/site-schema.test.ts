@@ -36,6 +36,13 @@ describe("parseSiteContent", () => {
     ).toBe("Saygı");
   });
 
+  it("brand isteğe bağlıdır, geçersiz yol kabul edilmez", () => {
+    const brand = { logoUrl: "/shops/a/logo.webp", markUrl: "https://cdn.example.com/m.webp" };
+    expect(parseSiteContent({ hero }).brand).toBeNull();
+    expect(parseSiteContent({ brand }).brand).toEqual(brand);
+    expect(parseSiteContent({ brand: { markUrl: "javascript:alert(1)" } }).brand).toBeNull();
+  });
+
   it("içerik hiç yoksa bütün bölümler gizlenir", () => {
     const content = parseSiteContent(null);
     expect(content.hero).toBeNull();
