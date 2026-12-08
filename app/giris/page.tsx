@@ -13,7 +13,7 @@ export default function LoginPage() {
     <PanelTheme theme={{ ...DEFAULT_THEME }}>
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4">
         <div>
-          <p className="text-xs tracking-[0.2em] uppercase" style={{ color: "var(--site-brand)" }}>
+          <p className="text-xs tracking-[0.2em]" style={{ color: "var(--site-brand)" }}>
             MakaSs
           </p>
           <h1

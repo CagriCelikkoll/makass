@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import {
@@ -133,10 +133,35 @@ function HoursForm({ initial }: { initial: WorkingDayInput[] }) {
           </div>
           {!day.is_closed ? (
             <div className="grid grid-cols-2 gap-2">
-              <TimeSelect aria-label="Açılış" value={day.open_time ?? ""} onChange={(value) => update(day.weekday, { open_time: value })} />
-              <TimeSelect aria-label="Kapanış" value={day.close_time ?? ""} onChange={(value) => update(day.weekday, { close_time: value })} />
-              <TimeSelect aria-label="Mola başlangıcı" allowEmpty emptyLabel="Mola yok" value={day.break_start ?? ""} onChange={(value) => update(day.weekday, { break_start: value })} />
-              <TimeSelect aria-label="Mola bitişi" allowEmpty emptyLabel="Mola yok" value={day.break_end ?? ""} onChange={(value) => update(day.weekday, { break_end: value })} />
+              <TimeField label="Açılış">
+                <TimeSelect aria-label="Açılış" value={day.open_time ?? ""} onChange={(value) => update(day.weekday, { open_time: value })} />
+              </TimeField>
+              <TimeField label="Kapanış">
+                <TimeSelect aria-label="Kapanış" value={day.close_time ?? ""} onChange={(value) => update(day.weekday, { close_time: value })} />
+              </TimeField>
+              <TimeField label="Mola başlangıç">
+                <TimeSelect
+                  aria-label="Mola başlangıç"
+                  allowEmpty
+                  emptyLabel="Mola yok"
+                  value={day.break_start ?? ""}
+                  onChange={(value) =>
+                    update(
+                      day.weekday,
+                      value ? { break_start: value } : { break_start: "", break_end: "" },
+                    )
+                  }
+                />
+              </TimeField>
+              <TimeField label="Mola bitiş">
+                <TimeSelect
+                  aria-label="Mola bitiş"
+                  allowEmpty
+                  emptyLabel="Mola yok"
+                  value={day.break_end ?? ""}
+                  onChange={(value) => update(day.weekday, { break_end: value })}
+                />
+              </TimeField>
             </div>
           ) : null}
         </div>
@@ -147,6 +172,23 @@ function HoursForm({ initial }: { initial: WorkingDayInput[] }) {
 }
 
 type ServiceDraft = PanelService & { key: string };
+
+function TimeField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs" style={{ color: "var(--site-muted)" }}>
+        {label}
+      </span>
+      {children}
+    </div>
+  );
+}
 
 function ServicesForm({ initial }: { initial: PanelService[] }) {
   const [rows, setRows] = useState<ServiceDraft[]>(
