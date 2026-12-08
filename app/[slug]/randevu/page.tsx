@@ -41,11 +41,11 @@ export default async function BookingPage({
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex min-h-dvh w-full max-w-lg items-center px-4">
-          <p className="text-sm" style={{ color: "var(--site-muted)" }}>
-            Yükleniyor…
-          </p>
-        </main>
+        <ShopFrame theme={DEFAULT_THEME}>
+          <main className="mx-auto flex min-h-dvh w-full max-w-lg items-center px-4">
+            <p className="text-sm text-(--site-muted)">Yükleniyor…</p>
+          </main>
+        </ShopFrame>
       }
     >
       <BookingClock data={data} />
@@ -72,13 +72,16 @@ async function BookingClock({
     <ShopFrame theme={site?.theme ?? DEFAULT_THEME}>
     <main>
       <div className="mx-auto flex w-full max-w-lg items-center gap-3 px-4 pt-6">
-        <Link href={`/${data.shop.slug}`} className="text-sm" style={{ color: "var(--site-muted)" }}>
+        <Link
+          href={`/${data.shop.slug}`}
+          className="text-sm text-(--site-muted) transition-colors hover:text-(--site-brand)"
+        >
           ← Siteye dön
         </Link>
       </div>
       <div className="mx-auto flex w-full max-w-lg items-center gap-3 px-4 pt-4">
         <span
-          className="grid size-10 place-items-center rounded-full border text-sm"
+          className="site-display grid size-10 place-items-center rounded-full border text-base"
           style={{ borderColor: "var(--site-brand)", color: "var(--site-brand)" }}
         >
           {letter}

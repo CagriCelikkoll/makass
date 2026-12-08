@@ -4,14 +4,14 @@ insert into public.shop_sites (shop_id, theme, content, show_prices)
 select
   shops.id,
   jsonb_build_object(
-    'bg', '#0E1B30',
-    'surface', '#132442',
-    'border', '#24385A',
-    'text', '#F3EBDD',
-    'muted', '#A9B0BD',
-    'brand', '#C9A24B',
-    'brandForeground', '#0E1B30',
-    'brandSoft', '#E5C77A'
+    'bg', '#0A0F18',
+    'surface', '#111A2B',
+    'border', '#1E2A40',
+    'text', '#EEE6D8',
+    'muted', '#9AA3B2',
+    'brand', '#C6A15B',
+    'brandForeground', '#0A0F18',
+    'brandSoft', '#E3C98F'
   ),
   jsonb_build_object(
     'hero', jsonb_build_object(
@@ -40,7 +40,8 @@ Bizim için erkek bakımı, yalnızca saç ve sakal şekillendirmekten ibaret de
 
 Zamanla misafirlerimizin farklı anlara ve programlara göre değişen beklentilerine özel olarak H.AltınmakasVIP anlayışını hayata geçirdik. Hayatın en heyecanlı ve unutulmaz günlerinden biri olan damat tıraşı sürecinde, düğün telaşı içinde zaman kaybetmeden, sakin ve özenli bir hazırlık sunmak için yanınızdayız. Bununla birlikte yoğun temposu, özel organizasyonu veya saati fark etmeksizin profesyonel hizmet almak isteyenler için 7/24 mobil hizmet sunarak ustalığımızı ve titizliğimizi bulunduğunuz noktaya taşıyoruz.
 
-İster H.Altınmakas dükkanımızda sıcak bir esnaf sohbeti eşliğinde koltuğumuza oturun, ister H.AltınmakasVIP ayrıcalığıyla en özel gününüzde ya da 7/24 mobil hizmetimizle dilediğiniz yerde ağırlanalım; değişmeyen tek şey emeğimiz, hijyen çizgimiz ve misafirimize duyduğumuz saygıdır.$full$
+İster H.Altınmakas dükkanımızda sıcak bir esnaf sohbeti eşliğinde koltuğumuza oturun, ister H.AltınmakasVIP ayrıcalığıyla en özel gününüzde ya da 7/24 mobil hizmetimizle dilediğiniz yerde ağırlanalım; değişmeyen tek şey emeğimiz, hijyen çizgimiz ve misafirimize duyduğumuz saygıdır.$full$,
+      'highlight', 'Değişmeyen tek şey emeğimiz, hijyen çizgimiz ve misafirimize duyduğumuz saygıdır.'
     ),
     'hygiene', jsonb_build_object(
       'title', 'Hijyen önceliğimiz',

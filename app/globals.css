@@ -128,3 +128,113 @@
     @apply font-sans;
   }
 }
+
+/* Dükkân sitesi (/[slug]). Renkler ShopFrame'in verdiği --site-* değişkenlerinden gelir. */
+@layer components {
+  .site-display {
+    font-family: var(--font-site-display), serif;
+  }
+
+  .site-section {
+    padding-block: 5rem;
+    scroll-margin-top: 1rem;
+  }
+
+  .site-section + .site-section {
+    border-top: 1px solid var(--site-border);
+  }
+
+  .site-btn {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--site-brand);
+    border-radius: 4px;
+    padding: 0.5rem 1.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-align: center;
+    text-transform: uppercase;
+    transition:
+      background-color 200ms,
+      box-shadow 200ms;
+  }
+
+  .site-btn-primary {
+    background: var(--site-brand);
+    color: var(--site-brand-fg);
+  }
+
+  .site-btn-secondary {
+    background: transparent;
+    color: var(--site-brand);
+  }
+
+  .site-btn:hover {
+    box-shadow: 0 0 24px color-mix(in srgb, var(--site-brand) 30%, transparent);
+  }
+
+  .site-btn-primary:hover {
+    background: var(--site-brand-soft);
+  }
+
+  .site-btn-secondary:hover {
+    background: color-mix(in srgb, var(--site-brand) 8%, transparent);
+  }
+
+  .site-btn:focus-visible {
+    outline: 2px solid var(--site-brand-soft);
+    outline-offset: 3px;
+  }
+
+  .site-btn:disabled {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .site-alert {
+    color: color-mix(in srgb, var(--destructive) 60%, var(--site-text));
+  }
+
+  .site-hero-glow {
+    background: radial-gradient(
+      ellipse 70% 80% at 100% 0%,
+      color-mix(in srgb, var(--site-brand) 8%, transparent),
+      transparent 70%
+    );
+  }
+
+  .site-vip {
+    border: 1px solid var(--site-brand);
+    border-radius: 6px;
+    background:
+      radial-gradient(
+        ellipse 70% 90% at 100% 0%,
+        color-mix(in srgb, var(--site-brand) 8%, transparent),
+        transparent 70%
+      ),
+      var(--site-surface);
+  }
+
+  @media (width >= 48rem) {
+    .site-section {
+      padding-block: 8rem;
+    }
+  }
+
+  /* data-reveal'ı yalnızca Reveal bileşeni ekler; JS yoksa içerik görünür kalır. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    [data-reveal="hidden"] {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+
+    [data-reveal="shown"] {
+      transition:
+        opacity 500ms ease-out,
+        transform 500ms ease-out;
+    }
+  }
+}

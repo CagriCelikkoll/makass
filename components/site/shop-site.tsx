@@ -1,8 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   Droplets,
-  Scissors,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  Phone,
   ShieldCheck,
   Sparkles,
   Wind,
@@ -10,10 +14,12 @@ import {
 
 import { AboutSection } from "@/components/site/about-section";
 import { GalleryGrid } from "@/components/site/gallery-grid";
+import { Eyebrow, Section, SectionHeading } from "@/components/site/section";
 import { SiteHeader } from "@/components/site/site-header";
 import { formatTrMobile, toTelHref, toWhatsAppHref } from "@/lib/phone";
 import type { PublicSite } from "@/lib/public-shop";
 import type { PublicHourLine } from "@/lib/site-hours";
+import { cn } from "@/lib/utils";
 
 const hygieneIcons = [ShieldCheck, Sparkles, Wind, Droplets];
 
@@ -44,6 +50,8 @@ export function ShopSite({
   const contactWhatsApp = content.contact
     ? toWhatsAppHref(content.contact.whatsapp, "Merhaba")
     : null;
+  const letter = shop.name.trim().charAt(0).toLocaleUpperCase("tr") || "M";
+  const contactTel = content.contact ? toTelHref(content.contact.phone) : null;
 
   return (
     <div id="top">
@@ -51,6 +59,7 @@ export function ShopSite({
         slug={shop.slug}
         name={shop.name}
         visible={{
+          about: content.about !== null,
           services: siteServices.length > 0,
           gallery: gallery.length > 0,
           contact: content.contact !== null,
@@ -59,7 +68,7 @@ export function ShopSite({
       />
 
       {content.hero ? (
-        <section className="relative flex min-h-[88dvh] items-end">
+        <section className="relative flex min-h-[88dvh] items-center overflow-hidden">
           {content.hero.imageUrl ? (
             <>
               <Image
@@ -71,72 +80,57 @@ export function ShopSite({
                 className="object-cover"
                 sizes="100vw"
               />
-              <div className="absolute inset-0" style={{ background: "color-mix(in srgb, var(--site-bg) 72%, transparent)" }} />
+              <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--site-bg)_72%,transparent)]" />
             </>
           ) : (
-            <div className="absolute inset-0" style={{ background: "var(--site-bg)" }}>
-              <div
-                className="absolute inset-8 border opacity-40"
-                style={{ borderColor: "var(--site-brand)" }}
-              />
+            <div aria-hidden="true" className="site-hero-glow absolute inset-0">
+              <span className="site-display absolute top-1/2 right-[-4vw] -translate-y-1/2 text-[clamp(22rem,50vw,46rem)] leading-none text-(--site-brand) opacity-[0.06] select-none lg:right-[4vw]">
+                {letter}
+              </span>
             </div>
           )}
-          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-20">
-            <p
-              className="text-xs tracking-[0.28em] uppercase"
-              style={{ color: "var(--site-brand)" }}
-            >
-              {content.hero.eyebrow}
-            </p>
-            <h1
-              className="text-5xl leading-tight md:text-7xl"
-              style={{ fontFamily: "var(--font-site-display), serif" }}
-            >
+          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-7 px-5 pt-28 pb-20">
+            <Eyebrow>{content.hero.eyebrow}</Eyebrow>
+            <h1 className="site-display text-5xl leading-[1.05] tracking-tight break-words md:text-7xl md:leading-[1.02] lg:text-[5.5rem]">
               <span className="block">{content.hero.titleLine1}</span>
-              <span className="block italic" style={{ color: "var(--site-brand)" }}>
+              <span className="block text-(--site-brand) italic">
                 {content.hero.titleLine2}
               </span>
             </h1>
-            <p className="max-w-xl text-lg" style={{ color: "var(--site-muted)" }}>
+            <p className="max-w-xl text-lg leading-8 text-(--site-muted)">
               {content.hero.subtitle}
             </p>
             <div className="flex flex-wrap gap-3">
               <Link
                 href={`/${shop.slug}/randevu`}
-                className="inline-flex h-12 items-center rounded-full px-6 text-sm font-medium"
-                style={{ background: "var(--site-brand)", color: "var(--site-brand-fg)" }}
+                className="site-btn site-btn-primary"
               >
                 Randevu Al
               </Link>
               {tel && phone ? (
-                <a
-                  href={tel}
-                  className="inline-flex h-12 items-center rounded-full border px-6 text-sm"
-                  style={{ borderColor: "var(--site-brand)", color: "var(--site-text)" }}
-                >
+                <a href={tel} className="site-btn site-btn-secondary">
                   {formatTrMobile(phone)}
                 </a>
               ) : null}
             </div>
+            <p className="text-[0.6875rem] tracking-[0.24em] text-(--site-muted)">
+              USTALIK · HİJYEN · SAMİMİYET
+            </p>
           </div>
         </section>
-      ) : null}
+      ) : (
+        <div className="h-16" />
+      )}
 
       {content.stats ? (
-        <section
-          className="border-y"
-          style={{ borderColor: "var(--site-border)", background: "var(--site-surface)" }}
-        >
-          <div className="mx-auto grid w-full max-w-6xl grid-cols-3">
+        <section className="border-y border-(--site-border)">
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-3 px-1 md:px-5">
             {content.stats.map((stat) => (
-              <div key={stat.label} className="px-4 py-8 text-center">
-                <p
-                  className="text-2xl md:text-4xl"
-                  style={{ color: "var(--site-brand)", fontFamily: "var(--font-site-display), serif" }}
-                >
+              <div key={stat.label} className="px-2 py-10 text-center md:py-12">
+                <p className="site-display text-3xl text-(--site-brand) md:text-5xl">
                   {stat.value}
                 </p>
-                <p className="mt-2 text-xs md:text-sm" style={{ color: "var(--site-muted)" }}>
+                <p className="mt-3 text-xs text-(--site-muted) md:text-sm">
                   {stat.label}
                 </p>
               </div>
@@ -150,46 +144,45 @@ export function ShopSite({
           title={content.about.title}
           short={content.about.short}
           full={content.about.full}
+          highlight={content.about.highlight}
         />
       ) : null}
 
       {content.hygiene ? (
-        <section className="mx-auto w-full max-w-6xl px-4 py-8">
-          <h2 className="text-3xl" style={{ fontFamily: "var(--font-site-display), serif" }}>
-            {content.hygiene.title}
-          </h2>
-          <ul className="mt-8 grid gap-4 md:grid-cols-2">
+        <Section>
+          <SectionHeading eyebrow="HİJYEN" title={content.hygiene.title} />
+          <ul className="mt-12 grid gap-4 md:grid-cols-2">
             {content.hygiene.items.map((item, index) => {
               const Icon = hygieneIcons[index % hygieneIcons.length];
               return (
                 <li
                   key={item}
-                  className="flex items-start gap-3 rounded-2xl border p-4"
-                  style={{ borderColor: "var(--site-border)", background: "var(--site-surface)" }}
+                  className="flex items-start gap-4 rounded-[6px] border border-(--site-border) bg-(--site-surface) p-6"
                 >
-                  <Icon className="mt-0.5 size-5 shrink-0" style={{ color: "var(--site-brand)" }} />
+                  <Icon
+                    aria-hidden="true"
+                    strokeWidth={1.5}
+                    className="mt-0.5 size-5 shrink-0 text-(--site-brand)"
+                  />
                   <span>{item}</span>
                 </li>
               );
             })}
           </ul>
-        </section>
+        </Section>
       ) : null}
 
       {siteServices.length > 0 ? (
-        <section id="hizmetlerimiz" className="scroll-mt-24 mx-auto w-full max-w-6xl px-4 py-16">
-          <h2 className="text-3xl" style={{ fontFamily: "var(--font-site-display), serif" }}>
-            Hizmetlerimiz
-          </h2>
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
-            {siteServices.map((service) => (
+        <Section id="hizmetlerimiz">
+          <SectionHeading eyebrow="HİZMETLERİMİZ" title="Hizmetlerimiz" />
+          <div className="mt-6 grid md:grid-cols-2 md:gap-x-16 lg:gap-x-24">
+            {siteServices.map((service, index) => (
               <article
                 key={service.id}
-                className="overflow-hidden rounded-2xl border"
-                style={{ borderColor: "var(--site-border)", background: "var(--site-surface)" }}
+                className="flex flex-col border-b border-(--site-border) py-10"
               >
-                <div className="relative h-44" style={{ background: "var(--site-bg)" }}>
-                  {service.image_url ? (
+                {service.image_url ? (
+                  <div className="relative mb-8 aspect-[16/10] overflow-hidden rounded-[6px]">
                     <Image
                       src={service.image_url}
                       alt=""
@@ -198,201 +191,253 @@ export function ShopSite({
                       className="object-cover"
                       sizes="(max-width: 768px) 100vw, 50vw"
                     />
-                  ) : (
-                    <div className="grid h-full place-items-center" style={{ color: "var(--site-brand)" }}>
-                      <Scissors className="size-8" />
-                    </div>
-                  )}
-                </div>
-                <div className="flex flex-col gap-3 p-5">
-                  <h3 className="text-xl" style={{ fontFamily: "var(--font-site-display), serif" }}>
-                    {service.name}
-                  </h3>
-                  {service.description ? (
-                    <p style={{ color: "var(--site-muted)" }}>{service.description}</p>
-                  ) : null}
-                  <p className="text-sm" style={{ color: "var(--site-muted)" }}>
-                    {service.duration_minutes} dk
-                    {showPrices && service.price != null ? ` · ${money(service.price)}` : ""}
-                  </p>
-                  <Link
-                    href={`/${shop.slug}/randevu`}
-                    className="text-sm underline underline-offset-4"
-                    style={{ color: "var(--site-brand)" }}
+                  </div>
+                ) : null}
+                <div className="flex flex-1 gap-6">
+                  <span
+                    aria-hidden="true"
+                    className="site-display w-10 shrink-0 text-2xl leading-8 text-(--site-brand)"
                   >
-                    Randevu Al
-                  </Link>
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
+                    <h3 className="site-display text-2xl leading-8">{service.name}</h3>
+                    {service.description ? (
+                      <p className="leading-7 text-(--site-muted)">
+                        {service.description}
+                      </p>
+                    ) : null}
+                    <p className="text-sm text-(--site-muted)">
+                      {service.duration_minutes} dk
+                      {showPrices && service.price != null
+                        ? ` · ${money(service.price)}`
+                        : ""}
+                    </p>
+                    <Link
+                      href={`/${shop.slug}/randevu`}
+                      className="pt-2 text-sm text-(--site-brand) transition-colors hover:text-(--site-brand-soft)"
+                    >
+                      Randevu Al →
+                    </Link>
+                  </div>
                 </div>
               </article>
             ))}
           </div>
-        </section>
+        </Section>
       ) : null}
 
       {content.vip ? (
-        <section className="mx-auto w-full max-w-6xl px-4 py-8">
-          <div
-            className="rounded-3xl border p-6 md:p-10"
-            style={{ borderColor: "var(--site-brand)", background: "var(--site-surface)" }}
-          >
-            <h2 className="text-3xl" style={{ fontFamily: "var(--font-site-display), serif" }}>
-              {content.vip.title}
-            </h2>
+        <Section>
+          <div className="site-vip px-6 py-10 md:p-14">
+            <SectionHeading eyebrow="VIP" title={content.vip.title} />
             {content.vip.intro ? (
-              <p className="mt-3" style={{ color: "var(--site-muted)" }}>
-                {content.vip.intro}
-              </p>
+              <p className="mt-5 text-(--site-muted)">{content.vip.intro}</p>
             ) : null}
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <div className="mt-10 grid gap-8 md:grid-cols-2 md:gap-12">
               {content.vip.items.map((item) => (
                 <div key={item.title}>
-                  <h3 style={{ color: "var(--site-brand-soft)" }}>{item.title}</h3>
-                  <p className="mt-2" style={{ color: "var(--site-muted)" }}>
-                    {item.text}
-                  </p>
+                  <h3 className="site-display text-xl text-(--site-brand-soft)">
+                    {item.title}
+                  </h3>
+                  <p className="mt-3 leading-7 text-(--site-muted)">{item.text}</p>
                 </div>
               ))}
             </div>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-10 flex flex-wrap gap-3">
               {tel ? (
-                <a
-                  href={tel}
-                  className="inline-flex h-12 items-center rounded-full px-5 text-sm font-medium"
-                  style={{ background: "var(--site-brand)", color: "var(--site-brand-fg)" }}
-                >
+                <a href={tel} className="site-btn site-btn-primary">
                   Arayın
                 </a>
               ) : null}
               {vipWhatsApp ? (
-                <a
-                  href={vipWhatsApp}
-                  className="inline-flex h-12 items-center rounded-full border px-5 text-sm"
-                  style={{ borderColor: "var(--site-brand)" }}
-                >
+                <a href={vipWhatsApp} className="site-btn site-btn-secondary">
                   WhatsApp&apos;tan yazın
                 </a>
               ) : null}
             </div>
           </div>
-        </section>
+        </Section>
       ) : null}
 
       {gallery.length > 0 ? (
-        <section id="galeri" className="scroll-mt-24 mx-auto w-full max-w-6xl px-4 py-16">
-          <h2 className="mb-8 text-3xl" style={{ fontFamily: "var(--font-site-display), serif" }}>
-            Galeri
-          </h2>
-          <GalleryGrid items={gallery} />
-        </section>
+        <Section id="galeri">
+          <SectionHeading eyebrow="GALERİ" title="Galeri" />
+          <div className="mt-12">
+            <GalleryGrid items={gallery} />
+          </div>
+        </Section>
       ) : null}
 
       {content.contact || hours.length > 0 ? (
-        <section className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2">
-          {content.contact ? (
-            <div id="iletisim" className="scroll-mt-24">
-              <h2 className="text-3xl" style={{ fontFamily: "var(--font-site-display), serif" }}>
-                İletişim
-              </h2>
-              <div className="mt-6 flex flex-col gap-3 text-sm">
-                {toTelHref(content.contact.phone) ? (
-                  <a href={toTelHref(content.contact.phone)!} className="underline underline-offset-4">
+        <Section id="iletisim">
+          <SectionHeading eyebrow="İLETİŞİM" title="İletişim" />
+          <div className="mt-12 grid gap-14 md:grid-cols-2 md:gap-16 lg:gap-24">
+            {content.contact ? (
+              <ul className="self-start">
+                {contactTel ? (
+                  <ContactRow href={contactTel} icon={<Phone {...rowIcon} />}>
                     {formatTrMobile(content.contact.phone)}
-                  </a>
+                  </ContactRow>
                 ) : null}
                 {contactWhatsApp ? (
-                  <a href={contactWhatsApp} className="underline underline-offset-4">
+                  <ContactRow
+                    href={contactWhatsApp}
+                    icon={<MessageCircle {...rowIcon} />}
+                  >
                     WhatsApp
-                  </a>
+                  </ContactRow>
                 ) : null}
                 {content.contact.instagramUrl ? (
-                  <a href={content.contact.instagramUrl} className="underline underline-offset-4">
+                  <ContactRow
+                    href={content.contact.instagramUrl}
+                    icon={<InstagramIcon />}
+                  >
                     Instagram
-                  </a>
+                  </ContactRow>
                 ) : null}
-                {content.contact.address ? <p>{content.contact.address}</p> : null}
-              </div>
-            </div>
-          ) : null}
-          <div id="konum" className="scroll-mt-24">
-            <h2 className="text-3xl" style={{ fontFamily: "var(--font-site-display), serif" }}>
-              Konum
-            </h2>
-            {content.contact?.mapsUrl ? (
-              <a
-                href={content.contact.mapsUrl}
-                className="mt-6 inline-flex h-12 items-center rounded-full border px-5 text-sm"
-                style={{ borderColor: "var(--site-brand)" }}
-              >
-                Haritada aç
-              </a>
+                {content.contact.address ? (
+                  <ContactRow icon={<MapPin {...rowIcon} />}>
+                    {content.contact.address}
+                  </ContactRow>
+                ) : null}
+                {content.contact.mapsUrl ? (
+                  <ContactRow
+                    href={content.contact.mapsUrl}
+                    icon={<Navigation {...rowIcon} />}
+                  >
+                    Haritada aç
+                  </ContactRow>
+                ) : null}
+              </ul>
             ) : null}
             {hours.length > 0 ? (
-              <table className="mt-6 w-full text-sm">
-                <tbody>
-                  {hours.map((line) => (
-                    <tr
-                      key={line.weekday}
-                      style={
-                        line.isToday
-                          ? { background: "var(--site-surface)", color: "var(--site-brand-soft)" }
-                          : undefined
-                      }
-                    >
-                      <th className="px-3 py-3 text-left font-medium">
-                        {line.name}
-                        {line.isToday ? " · Bugün" : ""}
-                      </th>
-                      <td className="px-3 py-3 text-right">{line.label}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div>
+                <h3 className="site-display text-2xl">Çalışma saatleri</h3>
+                <table className="mt-5 w-full text-sm">
+                  <tbody>
+                    {hours.map((line) => (
+                      <tr
+                        key={line.weekday}
+                        className={cn(
+                          "border-b border-(--site-border)",
+                          line.isToday &&
+                            "bg-(--site-surface) text-(--site-brand-soft)",
+                        )}
+                      >
+                        <th
+                          scope="row"
+                          className="px-3 py-3.5 text-left font-medium"
+                        >
+                          {line.name}
+                          {line.isToday ? " · Bugün" : ""}
+                        </th>
+                        <td
+                          className={cn(
+                            "px-3 py-3.5 text-right tabular-nums",
+                            !line.isToday && "text-(--site-muted)",
+                          )}
+                        >
+                          {line.label}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : null}
           </div>
-        </section>
+        </Section>
       ) : null}
 
       {content.closing ? (
-        <section className="mx-auto flex w-full max-w-3xl flex-col items-center px-4 py-20 text-center">
+        <Section className="flex max-w-3xl flex-col items-center text-center">
           {content.closing.quote ? (
-            <p
-              className="text-2xl italic md:text-3xl"
-              style={{ fontFamily: "var(--font-site-display), serif", color: "var(--site-brand-soft)" }}
-            >
+            <p className="site-display mb-12 text-2xl leading-snug text-(--site-brand-soft) italic md:text-3xl">
               {content.closing.quote}
             </p>
           ) : null}
-          <h2
-            className="mt-8 text-4xl"
-            style={{ fontFamily: "var(--font-site-display), serif" }}
-          >
+          <h2 className="site-display text-4xl leading-tight md:text-5xl">
             {content.closing.ctaTitle}
           </h2>
-          <p className="mt-3" style={{ color: "var(--site-muted)" }}>
-            {content.closing.ctaText}
-          </p>
+          <p className="mt-4 text-(--site-muted)">{content.closing.ctaText}</p>
           <Link
             href={`/${shop.slug}/randevu`}
-            className="mt-8 inline-flex h-12 items-center rounded-full px-6 text-sm font-medium"
-            style={{ background: "var(--site-brand)", color: "var(--site-brand-fg)" }}
+            className="site-btn site-btn-primary mt-10"
           >
             Randevu Al
           </Link>
-        </section>
+        </Section>
       ) : null}
 
-      <footer
-        className="border-t px-4 py-8 text-center text-sm"
-        style={{ borderColor: "var(--site-border)", color: "var(--site-muted)" }}
-      >
-        <p style={{ color: "var(--site-text)" }}>{shop.name}</p>
+      <footer className="border-t border-(--site-border) px-5 py-10 text-center text-sm text-(--site-muted)">
+        <p className="text-(--site-text)">{shop.name}</p>
         <p className="mt-3">
-          <Link href="/kvkk" className="underline underline-offset-4">
+          <Link
+            href="/kvkk"
+            className="underline underline-offset-4 transition-colors hover:text-(--site-brand)"
+          >
             KVKK
           </Link>
         </p>
         <p className="mt-3 text-xs">MakaSs ile oluşturuldu</p>
       </footer>
     </div>
+  );
+}
+
+const rowIcon = {
+  "aria-hidden": true,
+  strokeWidth: 1.5,
+  className: "size-5",
+} as const;
+
+function ContactRow({
+  href,
+  icon,
+  children,
+}: {
+  href?: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  const body = (
+    <>
+      <span className="shrink-0 text-(--site-brand)">{icon}</span>
+      <span className="min-w-0">{children}</span>
+    </>
+  );
+
+  return (
+    <li className="border-b border-(--site-border)">
+      {href ? (
+        <a
+          href={href}
+          className="flex items-center gap-4 py-5 transition-colors hover:text-(--site-brand)"
+        >
+          {body}
+        </a>
+      ) : (
+        <div className="flex items-center gap-4 py-5">{body}</div>
+      )}
+    </li>
+  );
+}
+
+/** lucide-react marka ikonlarını içermiyor. */
+function InstagramIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...rowIcon}
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M17.5 6.5h.01" />
+    </svg>
   );
 }

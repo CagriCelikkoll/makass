@@ -65,11 +65,11 @@ export default async function ShopPage({
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex min-h-dvh max-w-6xl items-center px-4">
-          <p className="text-sm" style={{ color: "var(--site-muted)" }}>
-            Yükleniyor…
-          </p>
-        </main>
+        <ShopFrame theme={site.theme}>
+          <main className="mx-auto flex min-h-dvh max-w-6xl items-center px-4">
+            <p className="text-sm text-(--site-muted)">Yükleniyor…</p>
+          </main>
+        </ShopFrame>
       }
     >
       <ShopClock site={site} />

@@ -28,10 +28,15 @@ export function ShopFrame({
     "--muted-foreground": theme.muted,
     "--border": theme.border,
     "--input": theme.border,
+    "--ring": theme.brand,
     background: "var(--site-bg)",
     color: "var(--site-text)",
     fontFamily: "var(--font-site-body), sans-serif",
   } as CSSProperties;
 
-  return <div style={style}>{children}</div>;
+  return (
+    <div className="min-h-dvh" style={style}>
+      {children}
+    </div>
+  );
 }

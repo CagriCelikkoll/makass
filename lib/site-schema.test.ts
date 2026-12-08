@@ -23,6 +23,14 @@ describe("parseSiteContent", () => {
     expect(content.vip).toBeNull();
   });
 
+  it("about.highlight isteğe bağlıdır", () => {
+    const about = { title: "Hikayemiz", short: "Kısa", full: "Uzun" };
+    expect(parseSiteContent({ about }).about).toEqual(about);
+    expect(
+      parseSiteContent({ about: { ...about, highlight: "Saygı" } }).about?.highlight,
+    ).toBe("Saygı");
+  });
+
   it("içerik hiç yoksa bütün bölümler gizlenir", () => {
     const content = parseSiteContent(null);
     expect(content.hero).toBeNull();

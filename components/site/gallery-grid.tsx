@@ -70,7 +70,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
               key={item.id}
               type="button"
               onClick={() => open(item)}
-              className="relative aspect-square overflow-hidden rounded-xl text-left"
+              className="relative aspect-square overflow-hidden rounded-[6px] text-left"
               style={{ background: "var(--site-surface)", border: "1px solid var(--site-border)" }}
             >
               {thumb ? (
@@ -88,7 +88,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
                 </span>
               )}
               {item.kind !== "image" ? (
-                <span className="absolute inset-0 grid place-items-center bg-black/35 text-sm">
+                <span className="absolute inset-0 grid place-items-center bg-[color-mix(in_srgb,var(--site-bg)_45%,transparent)] text-sm">
                   ▶
                 </span>
               ) : null}

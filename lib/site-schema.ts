@@ -19,6 +19,7 @@ export const aboutSchema = z.object({
   title: text,
   short: text,
   full: text,
+  highlight: text.optional(),
 });
 
 export const hygieneSchema = z.object({
@@ -58,14 +59,14 @@ export const themeSchema = z.object({
 });
 
 export const DEFAULT_THEME = {
-  bg: "#0E1B30",
-  surface: "#132442",
-  border: "#24385A",
-  text: "#F3EBDD",
-  muted: "#A9B0BD",
-  brand: "#C9A24B",
-  brandForeground: "#0E1B30",
-  brandSoft: "#E5C77A",
+  bg: "#0A0F18",
+  surface: "#111A2B",
+  border: "#1E2A40",
+  text: "#EEE6D8",
+  muted: "#9AA3B2",
+  brand: "#C6A15B",
+  brandForeground: "#0A0F18",
+  brandSoft: "#E3C98F",
 } as const;
 
 export type SiteTheme = z.infer<typeof themeSchema>;

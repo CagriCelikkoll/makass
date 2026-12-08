@@ -3,7 +3,6 @@
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 
 import { bookAppointment, getOpenSlots, type OpenSlot } from "@/app/[slug]/actions";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -153,22 +152,22 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
     <div className="mx-auto flex w-full max-w-lg flex-col gap-8 px-4 py-6">
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted-foreground">MakaSs</p>
-        <h1 className="text-2xl font-semibold tracking-tight">{shop.name}</h1>
+        <h1 className="site-display text-4xl leading-tight">{shop.name}</h1>
         {shop.address ? (
           <p className="text-sm text-muted-foreground">{shop.address}</p>
         ) : null}
         {telHref && shop.phone ? (
-          <a href={telHref} className="text-sm underline-offset-4 hover:underline">
+          <a href={telHref} className="text-sm text-(--site-brand) underline-offset-4 hover:underline">
             {formatTrMobile(shop.phone)}
           </a>
         ) : null}
       </header>
 
       {done && service && day && slot ? (
-        <Card>
+        <Card className="rounded-[6px]">
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
-              <h2 className="text-xl font-semibold">Randevunuz alındı</h2>
+              <h2 className="site-display text-2xl">Randevunuz alındı</h2>
               <p>
                 {service.name} · {appointmentDate} · {slot.label}
               </p>
@@ -180,7 +179,7 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
               {telHref ? (
                 <a
                   href={telHref}
-                  className="inline-flex h-12 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
+                  className="site-btn site-btn-primary"
                 >
                   Dükkânı ara
                 </a>
@@ -188,7 +187,7 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
               {whatsAppHref ? (
                 <a
                   href={whatsAppHref}
-                  className="inline-flex h-12 items-center justify-center rounded-lg border px-4 text-sm font-medium"
+                  className="site-btn site-btn-secondary"
                 >
                   WhatsApp ile yaz
                 </a>
@@ -199,7 +198,7 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
       ) : (
         <>
           <section className="flex flex-col gap-3">
-            <h2 className="text-base font-semibold">Hizmet</h2>
+            <h2 className="site-display text-xl">Hizmet</h2>
             {services.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Bu dükkânda şu anda randevuya açık hizmet yok.
@@ -215,8 +214,9 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                       aria-pressed={selected}
                       onClick={() => selectService(item.id)}
                       className={cn(
-                        "flex min-h-16 items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left",
-                        selected && "border-foreground bg-muted",
+                        "flex min-h-16 items-center justify-between gap-3 rounded-[4px] border px-4 py-3 text-left transition-colors hover:border-(--site-brand)",
+                        selected &&
+                          "border-(--site-brand) bg-[color-mix(in_srgb,var(--site-brand)_12%,transparent)] text-(--site-brand-soft)",
                       )}
                     >
                       <span className="font-medium">{item.name}</span>
@@ -233,8 +233,8 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
 
           {service ? (
             <section className="flex flex-col gap-3">
-              <h2 className="text-base font-semibold">Gün</h2>
-              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+              <h2 className="site-display text-xl">Gün</h2>
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-color:var(--site-border)_transparent] [scrollbar-width:thin]">
                 {days.map((item) => {
                   const selected = item.date === date;
                   return (
@@ -245,8 +245,9 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                       aria-pressed={selected}
                       onClick={() => selectDay(item.date)}
                       className={cn(
-                        "min-h-14 min-w-24 shrink-0 rounded-xl border px-3 py-2 text-sm",
-                        selected && "border-foreground bg-foreground text-background",
+                        "min-h-14 min-w-24 shrink-0 rounded-[4px] border px-3 py-2 text-sm transition-colors enabled:hover:border-(--site-brand)",
+                        selected &&
+                          "border-(--site-brand) bg-(--site-brand) text-(--site-brand-fg)",
                         item.closed && "opacity-40",
                       )}
                     >
@@ -260,21 +261,20 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
 
           {service && day ? (
             <section className="flex flex-col gap-3">
-              <h2 className="text-base font-semibold">Saat</h2>
+              <h2 className="site-display text-xl">Saat</h2>
               {slotsLoading ? (
                 <p className="text-sm text-muted-foreground">Saatler yükleniyor…</p>
               ) : slots.length === 0 ? (
                 <div className="flex flex-col items-start gap-3">
                   <p>Bu gün için boş saat kalmadı</p>
                   {suggested ? (
-                    <Button
+                    <button
                       type="button"
-                      variant="outline"
-                      className="h-12 px-4"
+                      className="site-btn site-btn-secondary"
                       onClick={() => selectDay(suggested.date)}
                     >
                       {suggested.label} gününe bak
-                    </Button>
+                    </button>
                   ) : null}
                 </div>
               ) : (
@@ -292,8 +292,9 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                           setFormError(null);
                         }}
                         className={cn(
-                          "h-12 rounded-lg border text-sm font-medium",
-                          selected && "border-foreground bg-foreground text-background",
+                          "h-12 rounded-[4px] border text-sm font-medium transition-colors hover:border-(--site-brand)",
+                          selected &&
+                          "border-(--site-brand) bg-(--site-brand) text-(--site-brand-fg)",
                         )}
                       >
                         {item.label}
@@ -303,7 +304,7 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                 </div>
               )}
               {slotMessage ? (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="site-alert text-sm">
                   {slotMessage}
                 </p>
               ) : null}
@@ -312,8 +313,8 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
 
           {service && day && slot ? (
             <section className="flex flex-col gap-4">
-              <h2 className="text-base font-semibold">Bilgileriniz</h2>
-              <Card>
+              <h2 className="site-display text-xl">Bilgileriniz</h2>
+              <Card className="rounded-[6px]">
                 <CardContent className="text-sm">
                   {service.name} · {day.label} · {slot.label}
                 </CardContent>
@@ -338,7 +339,7 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                     autoComplete="given-name"
                     value={firstName}
                     onChange={(event) => setFirstName(event.target.value)}
-                    className="h-12 px-3"
+                    className="h-12 rounded-[4px] px-3"
                     required
                   />
                 </div>
@@ -350,7 +351,7 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                     autoComplete="family-name"
                     value={lastName}
                     onChange={(event) => setLastName(event.target.value)}
-                    className="h-12 px-3"
+                    className="h-12 rounded-[4px] px-3"
                     required
                   />
                 </div>
@@ -365,7 +366,7 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                     placeholder="05xx xxx xx xx"
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
-                    className="h-12 px-3"
+                    className="h-12 rounded-[4px] px-3"
                     required
                   />
                 </div>
@@ -384,13 +385,17 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                   </Label>
                 </div>
                 {formError ? (
-                  <p role="alert" className="text-sm text-destructive">
+                  <p role="alert" className="site-alert text-sm">
                     {formError}
                   </p>
                 ) : null}
-                <Button type="submit" disabled={pending} className="h-12">
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className="site-btn site-btn-primary"
+                >
                   {pending ? "Kaydediliyor…" : "Randevuyu onayla"}
-                </Button>
+                </button>
               </form>
             </section>
           ) : null}
