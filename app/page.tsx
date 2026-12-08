@@ -10,10 +10,10 @@ export default function Home() {
         MakaSs
       </h1>
       <Link
-        href="/demo-berber"
+        href="/altinmakas"
         className={cn(buttonVariants({ size: "lg" }), "h-12 px-6")}
       >
-        Demo berber
+        H.Altınmakas
       </Link>
     </main>
   );

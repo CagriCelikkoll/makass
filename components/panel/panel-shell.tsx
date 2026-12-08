@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { signOut } from "@/app/panel/actions";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ const tabs = [
   { href: "/panel/ayarlar", label: "Ayarlar" },
 ];
 
+const subscribeNever = () => () => {};
+
 export function PanelShell({
   shopName,
   slug,
@@ -24,12 +26,12 @@ export function PanelShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const [origin, setOrigin] = useState("");
+  const origin = useSyncExternalStore(
+    subscribeNever,
+    () => window.location.origin,
+    () => "",
+  );
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
 
   const bookingUrl = slug && origin ? `${origin}/${slug}` : null;
 

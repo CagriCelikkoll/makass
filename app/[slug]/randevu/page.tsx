@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { BookingFlow } from "@/components/booking/booking-flow";
 import { ShopFrame } from "@/components/site/shop-frame";
 import { buildBookingDays } from "@/lib/booking-days";
+import { formatTrMobile, toTelHref } from "@/lib/phone";
 import { getBookableShop, getPublicSite } from "@/lib/public-shop";
 import { DEFAULT_THEME } from "@/lib/site-schema";
 
@@ -67,29 +68,45 @@ async function BookingClock({
   });
   const letter = data.shop.name.trim().charAt(0).toLocaleUpperCase("tr") || "M";
   const site = await getPublicSite(data.shop.slug);
+  const telHref = data.shop.phone ? toTelHref(data.shop.phone) : null;
+  // Fiyat gizliyse istemciye de gönderilmez.
+  const services = site?.showPrices
+    ? data.services
+    : data.services.map((service) => ({ ...service, price: null }));
 
   return (
     <ShopFrame theme={site?.theme ?? DEFAULT_THEME}>
-    <main>
-      <div className="mx-auto flex w-full max-w-lg items-center gap-3 px-4 pt-6">
-        <Link
-          href={`/${data.shop.slug}`}
-          className="text-sm text-(--site-muted) transition-colors hover:text-(--site-brand)"
-        >
-          ← Siteye dön
-        </Link>
-      </div>
-      <div className="mx-auto flex w-full max-w-lg items-center gap-3 px-4 pt-4">
-        <span
-          className="site-display grid size-10 place-items-center rounded-full border text-base"
-          style={{ borderColor: "var(--site-brand)", color: "var(--site-brand)" }}
-        >
-          {letter}
-        </span>
-        <p className="font-medium">{data.shop.name}</p>
-      </div>
-      <BookingFlow shop={data.shop} services={data.services} days={days} />
-    </main>
+      <main>
+        <header className="mx-auto flex w-full max-w-lg flex-col items-start gap-5 px-4 pt-6">
+          <Link
+            href={`/${data.shop.slug}`}
+            className="text-sm text-(--site-muted) transition-colors hover:text-(--site-brand)"
+          >
+            ← Siteye dön
+          </Link>
+          <div className="flex items-center gap-4">
+            <span
+              aria-hidden="true"
+              className="site-display grid size-12 shrink-0 place-items-center rounded-full border border-(--site-brand) text-lg text-(--site-brand)"
+            >
+              {letter}
+            </span>
+            <h1 className="site-display text-3xl leading-tight">{data.shop.name}</h1>
+          </div>
+          {telHref && data.shop.phone ? (
+            <a
+              href={telHref}
+              className="text-sm text-(--site-brand) underline-offset-4 hover:underline"
+            >
+              {formatTrMobile(data.shop.phone)}
+            </a>
+          ) : null}
+          {data.shop.address ? (
+            <p className="text-sm text-(--site-muted)">{data.shop.address}</p>
+          ) : null}
+        </header>
+        <BookingFlow shop={data.shop} services={services} days={days} />
+      </main>
     </ShopFrame>
   );
 }

@@ -380,7 +380,11 @@ export function ShopSite({
             KVKK
           </Link>
         </p>
-        <p className="mt-3 text-xs">MakaSs ile oluşturuldu</p>
+        <p className="mt-3 text-xs">
+          <Link href="/" className="transition-colors hover:text-(--site-brand)">
+            MakaSs ile oluşturuldu
+          </Link>
+        </p>
       </footer>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 
 import { bookAppointment, getOpenSlots, type OpenSlot } from "@/app/[slug]/actions";
@@ -9,11 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { BookingDay } from "@/lib/booking-days";
 import { formatAppointmentDate } from "@/lib/booking-days";
-import {
-  formatTrMobile,
-  toTelHref,
-  toWhatsAppHref,
-} from "@/lib/phone";
+import { toTelHref, toWhatsAppHref } from "@/lib/phone";
 import type { PublicService, PublicShop } from "@/lib/public-shop";
 import { cn } from "@/lib/utils";
 
@@ -64,11 +61,22 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
         )
       : null;
 
+  // Aşağıdaki effect yeni bir saat isteği başlatacaksa yükleniyor durumuna geç.
+  const [requested, setRequested] = useState({ service, date, done, reloadKey });
+  if (
+    requested.service !== service ||
+    requested.date !== date ||
+    requested.done !== done ||
+    requested.reloadKey !== reloadKey
+  ) {
+    setRequested({ service, date, done, reloadKey });
+    if (service && date && !done) setSlotsLoading(true);
+  }
+
   useEffect(() => {
     if (!service || !date || done) return;
 
     let cancelled = false;
-    setSlotsLoading(true);
 
     getOpenSlots({ slug: shop.slug, date, serviceId: service.id }).then(
       (result) => {
@@ -150,19 +158,6 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-8 px-4 py-6">
-      <header className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">MakaSs</p>
-        <h1 className="site-display text-4xl leading-tight">{shop.name}</h1>
-        {shop.address ? (
-          <p className="text-sm text-muted-foreground">{shop.address}</p>
-        ) : null}
-        {telHref && shop.phone ? (
-          <a href={telHref} className="text-sm text-(--site-brand) underline-offset-4 hover:underline">
-            {formatTrMobile(shop.phone)}
-          </a>
-        ) : null}
-      </header>
-
       {done && service && day && slot ? (
         <Card className="rounded-[6px]">
           <CardContent className="flex flex-col gap-4">
@@ -378,9 +373,9 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                     className="mt-0.5 size-5"
                   />
                   <Label htmlFor="kvkk" className="text-sm leading-5 font-normal">
-                    <a href="/kvkk" className="underline underline-offset-4">
+                    <Link href="/kvkk" className="underline underline-offset-4">
                       Aydınlatma metnini
-                    </a>{" "}
+                    </Link>{" "}
                     okudum
                   </Label>
                 </div>

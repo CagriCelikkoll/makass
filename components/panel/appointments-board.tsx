@@ -311,12 +311,20 @@ function ManualDialog({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (!open) return;
-    setDate(initialDate);
-    setServiceId(services[0]?.id ?? "");
-    setError(null);
-  }, [open, initialDate, services]);
+  // Pencere açılınca ya da gün/hizmet listesi değişince formu başa al.
+  const [synced, setSynced] = useState({ open: false, initialDate, services });
+  if (
+    synced.open !== open ||
+    synced.initialDate !== initialDate ||
+    synced.services !== services
+  ) {
+    setSynced({ open, initialDate, services });
+    if (open) {
+      setDate(initialDate);
+      setServiceId(services[0]?.id ?? "");
+      setError(null);
+    }
+  }
 
   useEffect(() => {
     if (!open || !serviceId || !date || outside) return;
