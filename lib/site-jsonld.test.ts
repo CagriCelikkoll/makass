@@ -15,6 +15,21 @@ describe("postalAddress", () => {
     });
   });
 
+  it("posta kodunu ayrı alana yazar", () => {
+    expect(
+      postalAddress(
+        "Bahar Mahallesi, 5. Hürriyet Sokak No: 9/1, 16240 Osmangazi/Bursa",
+      ),
+    ).toEqual({
+      "@type": "PostalAddress",
+      streetAddress: "Bahar Mahallesi, 5. Hürriyet Sokak No: 9/1",
+      postalCode: "16240",
+      addressLocality: "Osmangazi",
+      addressRegion: "Bursa",
+      addressCountry: "TR",
+    });
+  });
+
   it("ilçe/il yoksa adresi olduğu gibi bırakır", () => {
     for (const address of ["İstanbul", "Hürriyet Sokak, No: 9/1"]) {
       expect(postalAddress(address)).toEqual({

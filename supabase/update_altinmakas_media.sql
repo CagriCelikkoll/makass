@@ -17,7 +17,7 @@ set
         to_jsonb('/shops/altinmakas/hero-mobil.webp'::text)
       ),
       '{contact,address}',
-      to_jsonb('Bahar Mahallesi, 5. Hürriyet Sokak No: 9/1, Osmangazi/Bursa'::text)
+      to_jsonb('Bahar Mahallesi, 5. Hürriyet Sokak No: 9/1, 16240 Osmangazi/Bursa'::text)
     ),
     '{contact,mapsUrl}',
     to_jsonb('https://www.google.com/maps/place//data=!4m2!3m1!1s0x14ca3f60305b038d:0x6ab0d09af969c767'::text)
@@ -28,7 +28,7 @@ where shops.id = site.shop_id
   and shops.slug = 'altinmakas';
 
 update public.shops
-set address = 'Bahar Mahallesi, 5. Hürriyet Sokak No: 9/1, Osmangazi/Bursa'
+set address = 'Bahar Mahallesi, 5. Hürriyet Sokak No: 9/1, 16240 Osmangazi/Bursa'
 where slug = 'altinmakas';
 
 insert into public.gallery_items (shop_id, kind, url, sort_order)

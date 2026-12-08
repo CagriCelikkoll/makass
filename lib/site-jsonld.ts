@@ -11,16 +11,17 @@ const SCHEMA_DAYS = [
   "Sunday",
 ] as const;
 
-/** "Mahalle, sokak no, İlçe/İl" biçimindeki adresi parçalarına ayırır. */
+/** "Mahalle, sokak no, 16000 İlçe/İl" adresini parçalar; posta kodu isteğe bağlıdır. */
 export function postalAddress(address: string) {
-  const match = /^(.+),\s*([\p{L} ]+)\/([\p{L} ]+)$/u.exec(address.trim());
+  const match = /^(.+),\s*(?:(\d{5})\s+)?([\p{L} ]+)\/([\p{L} ]+)$/u.exec(address.trim());
   return {
     "@type": "PostalAddress",
     ...(match
       ? {
           streetAddress: match[1].trim(),
-          addressLocality: match[2].trim(),
-          addressRegion: match[3].trim(),
+          ...(match[2] ? { postalCode: match[2] } : {}),
+          addressLocality: match[3].trim(),
+          addressRegion: match[4].trim(),
         }
       : { streetAddress: address.trim() }),
     addressCountry: "TR",
