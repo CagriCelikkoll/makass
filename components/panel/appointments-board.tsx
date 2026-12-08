@@ -311,14 +311,10 @@ function ManualDialog({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  // Pencere açılınca ya da gün/hizmet listesi değişince formu başa al.
-  const [synced, setSynced] = useState({ open: false, initialDate, services });
-  if (
-    synced.open !== open ||
-    synced.initialDate !== initialDate ||
-    synced.services !== services
-  ) {
-    setSynced({ open, initialDate, services });
+  // Formu yalnızca pencere açılırken başa al; dakikalık yenileme seçimi silmesin.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (open) {
       setDate(initialDate);
       setServiceId(services[0]?.id ?? "");
