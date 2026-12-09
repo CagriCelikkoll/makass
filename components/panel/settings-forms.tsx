@@ -9,6 +9,7 @@ import {
   updateShopProfile,
   updateWorkingHours,
 } from "@/app/panel/actions";
+import { AccountForm } from "@/components/panel/account-form";
 import { TimeSelect } from "@/components/time-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { WEEKDAY_NAMES, type WorkingDayInput } from "@/lib/panel";
 import type { PanelHours, PanelService } from "@/lib/panel-data";
-import type { OwnedShop } from "@/lib/panel-auth";
+import type { PanelShop } from "@/lib/panel-auth";
 
 function clock(value: string | null | undefined) {
   if (!value) return "";
@@ -42,7 +43,7 @@ export function SettingsForms({
   hours,
   services,
 }: {
-  shop: OwnedShop;
+  shop: PanelShop;
   hours: PanelHours[];
   services: PanelService[];
 }) {
@@ -53,11 +54,12 @@ export function SettingsForms({
       <HoursForm initial={hoursFrom(hours)} />
       <ServicesForm initial={services} />
       <RulesForm shop={shop} />
+      <AccountForm />
     </div>
   );
 }
 
-function ProfileForm({ shop }: { shop: OwnedShop }) {
+function ProfileForm({ shop }: { shop: PanelShop }) {
   const [name, setName] = useState(shop.name);
   const [phone, setPhone] = useState(shop.phone ?? "");
   const [address, setAddress] = useState(shop.address ?? "");
@@ -276,7 +278,7 @@ function updateRow(rows: ServiceDraft[], index: number, patch: Partial<ServiceDr
   return rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row));
 }
 
-function RulesForm({ shop }: { shop: OwnedShop }) {
+function RulesForm({ shop }: { shop: PanelShop }) {
   const [step, setStep] = useState<10 | 15 | 20 | 30>(
     ([10, 15, 20, 30] as const).includes(shop.slot_step_minutes as 10 | 15 | 20 | 30)
       ? (shop.slot_step_minutes as 10 | 15 | 20 | 30)

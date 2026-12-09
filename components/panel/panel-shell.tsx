@@ -5,14 +5,10 @@ import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { signOut } from "@/app/panel/actions";
+import { ShopSwitcher, type SwitcherShop } from "@/components/panel/shop-switcher";
 import { ShopMark } from "@/components/site/shop-logo";
+import { panelTabs, type ShopRole } from "@/lib/panel";
 import { cn } from "@/lib/utils";
-
-const tabs = [
-  { href: "/panel", label: "Randevular" },
-  { href: "/panel/kapat", label: "Saat Kapat" },
-  { href: "/panel/ayarlar", label: "Ayarlar" },
-];
 
 const subscribeNever = () => () => {};
 
@@ -20,11 +16,17 @@ export function PanelShell({
   shopName,
   slug,
   markUrl,
+  role,
+  shops,
+  currentShopId,
   children,
 }: {
   shopName: string | null;
   slug: string | null;
   markUrl?: string;
+  role: ShopRole;
+  shops: SwitcherShop[];
+  currentShopId: string | null;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -50,11 +52,14 @@ export function PanelShell({
         className="hidden border-r md:flex md:flex-col md:gap-8 md:p-5"
         style={{ background: "var(--site-bg)", borderColor: "var(--site-border)" }}
       >
+        {currentShopId ? (
+          <ShopSwitcher id="shop-switcher-side" shops={shops} currentId={currentShopId} />
+        ) : null}
         <div className="flex items-center gap-3">
           <ShopMark name={shopName ?? "M"} markUrl={markUrl} />
           <p className="font-medium">{shopName ?? "Panel"}</p>
         </div>
-        <PanelNav pathname={pathname} className="flex flex-col gap-1" />
+        <PanelNav pathname={pathname} role={role} className="flex flex-col gap-1" />
       </aside>
       <div className="flex min-h-dvh flex-col">
         <header
@@ -65,6 +70,14 @@ export function PanelShell({
             <ShopMark name={shopName ?? "M"} markUrl={markUrl} />
             <p className="truncate font-medium">{shopName ?? "Panel"}</p>
           </div>
+          {currentShopId ? (
+            <ShopSwitcher
+              id="shop-switcher-top"
+              shops={shops}
+              currentId={currentShopId}
+              className="w-full md:hidden"
+            />
+          ) : null}
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {bookingUrl ? (
               <>
@@ -95,7 +108,7 @@ export function PanelShell({
           className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t md:hidden"
           style={{ background: "var(--site-bg)", borderColor: "var(--site-border)" }}
         >
-          <PanelNav pathname={pathname} className="contents" />
+          <PanelNav pathname={pathname} role={role} className="contents" />
         </nav>
       </div>
     </div>
@@ -104,14 +117,16 @@ export function PanelShell({
 
 function PanelNav({
   pathname,
+  role,
   className,
 }: {
   pathname: string;
+  role: ShopRole;
   className?: string;
 }) {
   return (
     <div className={className}>
-      {tabs.map((tab) => {
+      {panelTabs(role).map((tab) => {
         const active =
           tab.href === "/panel"
             ? pathname === "/panel"

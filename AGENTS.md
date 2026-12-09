@@ -23,8 +23,8 @@ Berberler için çok dükkânlı online randevu sistemi. Sonraki adımlarda bu d
 ## Ürün
 
 - Her berberin kendi sayfası vardır: `/{slug}` (ör. `/ahmet-berber`). Müşteri giriş yapmadan hizmet ve gün seçer, boş saatleri görür, ad, soyad ve telefon girerek randevu alır.
-- Berber `/panel` üzerinden giriş yapar (Supabase Auth, e-posta + şifre). Randevuları görür, iptal eder, telefonla arayan müşteri için elle randevu ekler. Çalışma saatlerini, molaları, kapalı günleri ve hizmetleri yönetir; belirli saatleri kapatabilir.
-- İlk sürümde dükkânda tek çalışan vardır. Personel seçimi yoktur; ileride eklenecek.
+- Berber ve çalışanları `/panel` üzerinden giriş yapar (Supabase Auth, e-posta + şifre). Birden çok dükkânı olan kullanıcı dükkân seçiciyle geçiş yapar; ayarları yalnızca `owner` rolü değiştirir. Randevuları görür, iptal eder, telefonla arayan müşteri için elle randevu ekler. Çalışma saatlerini, molaları, kapalı günleri ve hizmetleri yönetir; belirli saatleri kapatabilir.
+- Panelde bir dükkânı birden çok kullanıcı yönetebilir, ama randevu takvimi dükkân başına tektir: müşteri online randevuda personel seçmez; personel seçimi ileride eklenecek.
 - Saat dilimi: `Europe/Istanbul`. Arayüz dili Türkçe. Tasarım mobil önceliklidir.
 - Müşteri rezervasyonu `book_appointment` ile yapılır. Dolu aralıklar `get_busy_ranges` ile okunur. Bu fonksiyon isim ve telefon dönmez.
 
@@ -48,6 +48,7 @@ lib/utils.ts          shadcn cn yardımcısı
 proxy.ts              Next.js 16 istek sınırı (eski adı middleware)
 supabase/migrations/  SQL şeması
 supabase/seed.sql     demo dükkân
+supabase/add_member_template.sql  dükkâna e-postayla üye (owner/staff) ekleme
 ```
 
 Next.js 16, `middleware.ts` dosyasını `proxy.ts` olarak yeniden adlandırdı. Oturum yenileme ve `/panel` koruması `proxy.ts` içindedir. Giriş yapmamış istek `/giris` adresine gider. `/giris` sayfası bu adımda yok.
@@ -57,7 +58,11 @@ Next.js 16, `middleware.ts` dosyasını `proxy.ts` olarak yeniden adlandırdı. 
 - Arayüz metinleri Türkçe. Kullanıcıya görünen tarih ve saatler `Europe/Istanbul`.
 - Aynı dükkânda örtüşen iki aktif randevu veritabanında imkânsızdır. Kısıt: `appointments_no_overlap` (`btree_gist`, yarı açık `tstzrange`). İptal edilmiş randevu saati boşa çıkarır.
 - Anonim rol `appointments` ve `time_off` tablolarını doğrudan okuyamaz ve yazamaz. Müşteri adı ve telefonu anonim istemciye dönmez. Dolu saatler yalnızca `get_busy_ranges` ile, isimsiz aralık olarak okunur.
-- Dükkân sahibi (`auth.uid() = shops.owner_id`) kendi dükkânının satırlarında tam yetkilidir.
+- Yetki `shop_members` üyeliğinden gelir (birincil anahtar `(shop_id, user_id)`). Bir dükkânın birden çok kullanıcısı, bir kullanıcının birden çok dükkânı olabilir. `shops.owner_id` yalnızca geriye uyumluluk için durur; yetki kontrolünde (RLS, server action, sorgu) kullanılmaz.
+- Roller: `owner` dükkânın her şeyini yönetir. `staff` yalnızca randevuları (`appointments`) ve kapatmaları (`time_off`) okur ve yazar; `shops`, `services`, `working_hours`, `shop_sites`, `gallery_items` tablolarını okur ama yazamaz.
+- RLS yardımcıları: `is_shop_member(shop_id)` ve `is_shop_owner(shop_id)` (security definer, sabit `search_path`). Herkese açık okuma politikaları (`*_public_read`), `get_busy_ranges` ve `book_appointment` anonim için değişmeden çalışır.
+- `shop_members`: kullanıcı kendi üyeliklerini, owner dükkânının bütün üyelerini okur. Üye ekleme ve çıkarma panelden değil, SQL ile yapılır (`supabase/add_member_template.sql`). Dükkân da SQL ile oluşturulur; `shops` insert tetikleyicisi `owner_id` kullanıcısını `owner` üye yapar.
+- Panelde seçili dükkân `panel_shop` çerezindedir; sunucu bu değeri her istekte kullanıcının üyelikleriyle doğrular (`requirePanelShop`). Ayar action'ları `requireShopOwner` ile owner ister, `/panel/ayarlar` staff'ı `/panel`'e yönlendirir. Staff menüde Ayarlar yerine Hesap (`/panel/hesap`, şifre değiştirme) görür.
 - `SUPABASE_SERVICE_ROLE_KEY` yalnızca sunucuda kullanılır. `NEXT_PUBLIC_` yapılmaz, tarayıcı istemcisine verilmez, repoya yazılmaz.
 - Haftanın günü `working_hours.weekday` alanında 0 = Pazartesi … 6 = Pazar.
 - Online rezervasyon hata kodları (`P0001` mesajı): `SHOP_NOT_FOUND`, `SHOP_INACTIVE`, `SERVICE_INVALID`, `INVALID_NAME`, `INVALID_PHONE`, `INVALID_TIME`, `TOO_LATE`, `OUT_OF_WINDOW`, `OUTSIDE_HOURS`, `DUPLICATE_PHONE`, `SLOT_TAKEN`. `TOO_LATE`, başlangıcın `now() + min_notice_minutes` öncesinde olmasıdır. `OUT_OF_WINDOW`, dükkân saat diliminde bugünden itibaren `booking_window_days` takvim gününün dışıdır.
