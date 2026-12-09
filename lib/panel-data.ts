@@ -3,7 +3,7 @@ import { tr } from "date-fns/locale";
 import { connection } from "next/server";
 
 import { addCalendarDays, isCalendarDay, shopToday } from "@/lib/booking-days";
-import { requireOwnedShop, type OwnedShop } from "@/lib/panel-auth";
+import { requirePanelShop, type PanelShop } from "@/lib/panel-auth";
 
 export type PanelAppointment = {
   id: string;
@@ -79,7 +79,7 @@ function serviceName(value: unknown): string | null {
 
 export async function loadPanelDay(requestedDay: string | undefined) {
   await connection();
-  const access = await requireOwnedShop();
+  const access = await requirePanelShop();
   if (!access.ok) return access;
 
   const today = shopToday(new Date(), access.shop.timezone);
@@ -152,7 +152,7 @@ export async function loadPanelDay(requestedDay: string | undefined) {
 
 export async function loadPanelSettings() {
   await connection();
-  const access = await requireOwnedShop();
+  const access = await requirePanelShop();
   if (!access.ok) return access;
 
   const [hoursResult, servicesResult] = await Promise.all([
@@ -172,7 +172,8 @@ export async function loadPanelSettings() {
 
   return {
     ok: true as const,
-    shop: access.shop satisfies OwnedShop,
+    shop: access.shop satisfies PanelShop,
+    role: access.role,
     hours: (hoursResult.data ?? []) as PanelHours[],
     services: (servicesResult.data ?? []).map((service) => ({
       ...service,
@@ -188,7 +189,7 @@ export async function loadPanelSettings() {
 
 export async function loadFutureClosures() {
   await connection();
-  const access = await requireOwnedShop();
+  const access = await requirePanelShop();
   if (!access.ok) return access;
 
   const now = new Date().toISOString();

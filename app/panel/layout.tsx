@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { PanelShell } from "@/components/panel/panel-shell";
 import { PanelTheme } from "@/components/panel/panel-theme";
 import { Toaster } from "@/components/ui/sonner";
-import { requireOwnedShop } from "@/lib/panel-auth";
+import { requirePanelShop } from "@/lib/panel-auth";
 import { DEFAULT_THEME, parseSiteContent, parseTheme, type SiteTheme } from "@/lib/site-schema";
 
 export const instant = false;
@@ -24,7 +24,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
 
 async function PanelFrame({ children }: { children: ReactNode }) {
   await connection();
-  const access = await requireOwnedShop();
+  const access = await requirePanelShop();
   let theme: SiteTheme = { ...DEFAULT_THEME };
   let markUrl: string | undefined;
   if (access.ok) {
@@ -43,6 +43,13 @@ async function PanelFrame({ children }: { children: ReactNode }) {
         shopName={access.ok ? access.shop.name : null}
         slug={access.ok ? access.shop.slug : null}
         markUrl={markUrl}
+        role={access.ok ? access.role : "staff"}
+        shops={
+          access.ok
+            ? access.memberships.map(({ shop }) => ({ id: shop.id, name: shop.name }))
+            : []
+        }
+        currentShopId={access.ok ? access.shop.id : null}
       >
         {access.ok ? (
           children

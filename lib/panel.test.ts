@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import { fromZonedTime } from "date-fns-tz";
 
 import {
+  choosePanelShop,
   countBlockingAppointments,
   nextFullHourRange,
+  panelTabs,
   validateWorkingDay,
+  validateNewPassword,
   validateWorkingWeek,
   type WorkingDayInput,
 } from "@/lib/panel";
@@ -106,5 +109,40 @@ describe("countBlockingAppointments", () => {
     );
 
     expect(count).toBe(1);
+  });
+});
+
+describe("choosePanelShop", () => {
+  const a = { role: "owner" as const, shop: { id: "a" } };
+  const b = { role: "staff" as const, shop: { id: "b" } };
+
+  it("çerezdeki dükkân üyelikler arasındaysa onu seçer", () => {
+    expect(choosePanelShop([a, b], "b")).toBe(b);
+  });
+
+  it("çerez yoksa ya da üyesi olmadığı dükkânı gösteriyorsa ilkini seçer", () => {
+    expect(choosePanelShop([a, b], undefined)).toBe(a);
+    expect(choosePanelShop([a, b], "baskasinin-dukkani")).toBe(a);
+  });
+
+  it("üyelik yoksa boş döner", () => {
+    expect(choosePanelShop([], "a")).toBeNull();
+  });
+});
+
+describe("panelTabs", () => {
+  it("staff ayarları görmez, hesap sekmesini görür", () => {
+    const hrefs = panelTabs("staff").map((tab) => tab.href);
+    expect(hrefs).not.toContain("/panel/ayarlar");
+    expect(hrefs).toContain("/panel/hesap");
+    expect(panelTabs("owner").map((tab) => tab.href)).toContain("/panel/ayarlar");
+  });
+});
+
+describe("validateNewPassword", () => {
+  it("en az 8 karakter ve aynı tekrar ister", () => {
+    expect(validateNewPassword("kisa", "kisa")).toMatch(/en az 8/);
+    expect(validateNewPassword("uzunsifre1", "uzunsifre2")).toBe("Şifreler aynı değil.");
+    expect(validateNewPassword("uzunsifre1", "uzunsifre1")).toBeNull();
   });
 });

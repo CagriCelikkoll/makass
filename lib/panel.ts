@@ -117,3 +117,41 @@ export function countBlockingAppointments(
       start < appointment.endsAt,
   ).length;
 }
+
+export type ShopRole = "owner" | "staff";
+
+/** Seçili dükkânın id'si. Sunucu her istekte üyelik listesiyle doğrular. */
+export const PANEL_SHOP_COOKIE = "panel_shop";
+
+/** Çerezdeki dükkân üyelikler arasındaysa onu, değilse ilk üyeliği seçer. */
+export function choosePanelShop<T extends { shop: { id: string } }>(
+  memberships: T[],
+  selectedId: string | undefined,
+): T | null {
+  return (
+    memberships.find((membership) => membership.shop.id === selectedId) ??
+    memberships[0] ??
+    null
+  );
+}
+
+/** Menü sekmeleri: staff ayarları görmez, şifresini Hesap sekmesinden değiştirir. */
+export function panelTabs(role: ShopRole) {
+  return [
+    { href: "/panel", label: "Randevular" },
+    { href: "/panel/kapat", label: "Saat Kapat" },
+    role === "owner"
+      ? { href: "/panel/ayarlar", label: "Ayarlar" }
+      : { href: "/panel/hesap", label: "Hesap" },
+  ];
+}
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+export function validateNewPassword(password: string, repeat: string): string | null {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `Şifre en az ${MIN_PASSWORD_LENGTH} karakter olmalı.`;
+  }
+  if (password !== repeat) return "Şifreler aynı değil.";
+  return null;
+}

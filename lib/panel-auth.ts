@@ -1,8 +1,10 @@
 import { connection } from "next/server";
+import { cookies } from "next/headers";
 
+import { choosePanelShop, PANEL_SHOP_COOKIE, type ShopRole } from "@/lib/panel";
 import { createClient } from "@/lib/supabase/server";
 
-export type OwnedShop = {
+export type PanelShop = {
   id: string;
   slug: string;
   name: string;
@@ -15,16 +17,29 @@ export type OwnedShop = {
   is_active: boolean;
 };
 
+export type PanelMembership = {
+  role: ShopRole;
+  shop: PanelShop;
+};
+
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
-export async function requireOwnedShop(): Promise<
-  | {
-      ok: true;
-      supabase: SupabaseServerClient;
-      userId: string;
-      shop: OwnedShop;
-    }
-  | { ok: false; reason: "auth" | "shop" }
+export type PanelAccess = {
+  ok: true;
+  supabase: SupabaseServerClient;
+  userId: string;
+  shop: PanelShop;
+  role: ShopRole;
+  /** Kullanıcının üyesi olduğu bütün dükkânlar (seçici için). */
+  memberships: PanelMembership[];
+};
+
+/**
+ * Giriş yapan kullanıcının seçili dükkânı ve oradaki rolü.
+ * Dükkânlar shop_members'tan gelir; çerezdeki seçim yalnızca bu listede varsa geçerlidir.
+ */
+export async function requirePanelShop(): Promise<
+  PanelAccess | { ok: false; reason: "auth" | "shop" }
 > {
   await connection();
   const supabase = await createClient();
@@ -33,17 +48,45 @@ export async function requireOwnedShop(): Promise<
 
   if (error || !userId) return { ok: false, reason: "auth" };
 
-  const { data: shops, error: shopError } = await supabase
-    .from("shops")
+  const { data: rows, error: memberError } = await supabase
+    .from("shop_members")
     .select(
-      "id, slug, name, phone, address, timezone, slot_step_minutes, booking_window_days, min_notice_minutes, is_active",
+      "role, shops(id, slug, name, phone, address, timezone, slot_step_minutes, booking_window_days, min_notice_minutes, is_active)",
     )
-    .eq("owner_id", userId)
-    .order("created_at", { ascending: true })
-    .limit(1);
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true });
 
-  const shop = shops?.[0];
-  if (shopError || !shop) return { ok: false, reason: "shop" };
+  if (memberError) return { ok: false, reason: "shop" };
 
-  return { ok: true, supabase, userId, shop };
+  const memberships = (rows ?? []).flatMap((row): PanelMembership[] => {
+    const shop = (Array.isArray(row.shops) ? row.shops[0] : row.shops) as
+      | PanelShop
+      | null
+      | undefined;
+    if (!shop || (row.role !== "owner" && row.role !== "staff")) return [];
+    return [{ role: row.role, shop }];
+  });
+
+  const cookieStore = await cookies();
+  const selected = choosePanelShop(
+    memberships,
+    cookieStore.get(PANEL_SHOP_COOKIE)?.value,
+  );
+  if (!selected) return { ok: false, reason: "shop" };
+
+  return {
+    ok: true,
+    supabase,
+    userId,
+    shop: selected.shop,
+    role: selected.role,
+    memberships,
+  };
+}
+
+/** Ayarlar gibi yalnızca owner'ın yapabileceği işler için. */
+export async function requireShopOwner() {
+  const access = await requirePanelShop();
+  if (!access.ok || access.role !== "owner") return null;
+  return access;
 }

@@ -21,6 +21,7 @@ export type BookingErrorCode =
 
 export type Shop = {
   id: string;
+  /** Geriye uyumluluk; yetki shop_members üyeliğinden gelir. */
   owner_id: string;
   slug: string;
   name: string;
@@ -82,4 +83,13 @@ export type Appointment = {
 export type BusyRange = {
   starts_at: string;
   ends_at: string;
+};
+
+export type ShopMemberRole = "owner" | "staff";
+
+export type ShopMember = {
+  shop_id: string;
+  user_id: string;
+  role: ShopMemberRole;
+  created_at: string;
 };

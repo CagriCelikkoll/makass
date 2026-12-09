@@ -2,6 +2,7 @@
 
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -9,11 +10,14 @@ import { getAvailableSlots, shopWeekday } from "@/lib/availability";
 import { addCalendarDays, isCalendarDay } from "@/lib/booking-days";
 import { normalizeTrMobile } from "@/lib/phone";
 import {
+  choosePanelShop,
   countBlockingAppointments,
+  PANEL_SHOP_COOKIE,
+  validateNewPassword,
   validateWorkingWeek,
   type WorkingDayInput,
 } from "@/lib/panel";
-import { requireOwnedShop } from "@/lib/panel-auth";
+import { requirePanelShop, requireShopOwner } from "@/lib/panel-auth";
 import { createClient } from "@/lib/supabase/server";
 
 const GENERIC = "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
@@ -24,11 +28,15 @@ function refreshPanel() {
   revalidatePath("/panel/ayarlar");
 }
 
-async function owned() {
-  const access = await requireOwnedShop();
+/** Randevu ve kapatma işleri: dükkânın her üyesi (owner veya staff). */
+async function member() {
+  const access = await requirePanelShop();
   if (!access.ok) return null;
   return access;
 }
+
+/** Ayarlar: yalnızca owner. Veritabanı da (RLS) aynı kuralı uygular. */
+const ownerOnly = requireShopOwner;
 
 export async function signOut() {
   const supabase = await createClient();
@@ -37,7 +45,7 @@ export async function signOut() {
 }
 
 export async function getManualSlots(date: string, serviceId: string) {
-  const access = await owned();
+  const access = await member();
   if (!access || !isCalendarDay(date)) {
     return { ok: false as const, message: GENERIC };
   }
@@ -129,7 +137,7 @@ export async function createManualAppointment(input: {
   lastName: string;
   phone: string;
 }) {
-  const access = await owned();
+  const access = await member();
   const parsed = manualSchema.safeParse(input);
   if (!access || !parsed.success || !isCalendarDay(parsed.data.date)) {
     return {
@@ -219,7 +227,7 @@ export async function updateAppointmentStatus(
   appointmentId: string,
   status: "confirmed" | "completed" | "no_show" | "cancelled",
 ) {
-  const access = await owned();
+  const access = await member();
   if (!access || !statusSchema.safeParse(status).success) {
     return { ok: false as const, message: "Durum güncellenemedi." };
   }
@@ -267,7 +275,7 @@ export async function createClosure(input: {
   reason?: string;
   confirm?: boolean;
 }) {
-  const access = await owned();
+  const access = await member();
   const parsed = closureSchema.safeParse(input);
   if (!access || !parsed.success || !isCalendarDay(parsed.data.date)) {
     return { ok: false as const, message: GENERIC };
@@ -343,7 +351,7 @@ export async function createClosure(input: {
 }
 
 export async function removeClosure(id: string) {
-  const access = await owned();
+  const access = await member();
   if (!access) return { ok: false as const, message: GENERIC };
 
   const { data: row } = await access.supabase
@@ -378,7 +386,7 @@ export async function updateShopProfile(input: {
   phone: string;
   address: string;
 }) {
-  const access = await owned();
+  const access = await ownerOnly();
   const parsed = profileSchema.safeParse(input);
   if (!access || !parsed.success) {
     return {
@@ -394,8 +402,7 @@ export async function updateShopProfile(input: {
       phone: parsed.data.phone || null,
       address: parsed.data.address || null,
     })
-    .eq("id", access.shop.id)
-    .eq("owner_id", access.userId);
+    .eq("id", access.shop.id);
 
   if (error) return { ok: false as const, message: GENERIC };
   refreshPanel();
@@ -414,7 +421,7 @@ const hoursSchema = z.array(
 );
 
 export async function updateWorkingHours(input: WorkingDayInput[]) {
-  const access = await owned();
+  const access = await ownerOnly();
   const parsed = hoursSchema.safeParse(input);
   if (!access || !parsed.success) {
     return { ok: false as const, message: GENERIC };
@@ -468,7 +475,7 @@ export async function saveServices(
     sort_order: number;
   }[],
 ) {
-  const access = await owned();
+  const access = await ownerOnly();
   const parsed = servicesSchema.safeParse(input);
   if (!access || !parsed.success) {
     return {
@@ -537,7 +544,7 @@ export async function updateBookingRules(input: {
   booking_window_days: number;
   min_notice_minutes: number;
 }) {
-  const access = await owned();
+  const access = await ownerOnly();
   const parsed = rulesSchema.safeParse(input);
   if (!access || !parsed.success) {
     return { ok: false as const, message: "Randevu ayarlarını kontrol edin." };
@@ -546,10 +553,59 @@ export async function updateBookingRules(input: {
   const { error } = await access.supabase
     .from("shops")
     .update(parsed.data)
-    .eq("id", access.shop.id)
-    .eq("owner_id", access.userId);
+    .eq("id", access.shop.id);
 
   if (error) return { ok: false as const, message: GENERIC };
   refreshPanel();
+  return { ok: true as const };
+}
+
+/** Dükkân seçici. Yalnızca kullanıcının üyesi olduğu dükkân seçilebilir. */
+export async function selectPanelShop(shopId: string) {
+  const access = await requirePanelShop();
+  if (!access.ok) return { ok: false as const, message: GENERIC };
+
+  const target = choosePanelShop(access.memberships, shopId);
+  if (!target || target.shop.id !== shopId) {
+    return { ok: false as const, message: "Bu dükkâna erişiminiz yok." };
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(PANEL_SHOP_COOKIE, shopId, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+  revalidatePath("/panel", "layout");
+  return { ok: true as const };
+}
+
+const PASSWORD_ERRORS: Record<string, string> = {
+  same_password: "Yeni şifre eskisiyle aynı olamaz.",
+  weak_password: "Bu şifre yeterince güçlü değil. Daha uzun ya da farklı bir şifre seçin.",
+  reauthentication_needed:
+    "Güvenlik için çıkış yapıp tekrar giriş yapın, sonra yeniden deneyin.",
+};
+
+/** Giriş yapmış her panel kullanıcısı kendi şifresini değiştirebilir. */
+export async function changePassword(input: { password: string; repeat: string }) {
+  const password = typeof input?.password === "string" ? input.password : "";
+  const repeat = typeof input?.repeat === "string" ? input.repeat : "";
+  const message = validateNewPassword(password, repeat);
+  if (message) return { ok: false as const, message };
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) return { ok: false as const, message: GENERIC };
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    return {
+      ok: false as const,
+      message: (error.code && PASSWORD_ERRORS[error.code]) || GENERIC,
+    };
+  }
   return { ok: true as const };
 }
