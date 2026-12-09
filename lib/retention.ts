@@ -45,7 +45,7 @@ export function startOfShopDay(today: string, timeZone: string): Date {
 /** /kvkk sayfasındaki saklama süresi cümlesi. */
 export function retentionSentence(days: RetentionDays): string {
   if (days === null) {
-    return "Randevu bilgileri otomatik silinmez; dükkân geçmiş randevuları panelden elle siler. Silinmesini dükkândan isteyebilirsiniz.";
+    return "Randevu bilgileriniz dükkân tarafından elle silinene kadar saklanır.";
   }
-  return `Randevu bilgileri randevu tarihinden ${days} gün sonra kalıcı olarak silinir.`;
+  return `Randevu bilgileriniz randevu tarihinden ${days} gün sonra silinir.`;
 }

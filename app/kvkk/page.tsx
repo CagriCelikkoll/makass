@@ -4,23 +4,33 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 
+import { formatTrMobile, toTelHref } from "@/lib/phone";
 import { parseRetentionDays, retentionSentence } from "@/lib/retention";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Aydınlatma Metni | MakaSs",
-  description: "Randevu sırasında işlenen kişisel verilere ilişkin taslak aydınlatma metni.",
+  description: "Randevu sırasında işlenen kişisel verilere ilişkin aydınlatma metni.",
 };
 
-/** Dükkân bilinmiyorsa (link ?dukkan= taşımıyorsa) genel cümle. */
+/** Dükkân bilinmiyorsa (link ?dukkan= taşımıyorsa) genel cümleler. */
+const GENERAL_CONTROLLER =
+  "Randevu aldığınız berber, kendi dükkânı için toplanan kişisel verilerin veri sorumlusudur. MakaSs bu verileri berber adına randevu kaydını tutmak için işler.";
 const GENERAL_RETENTION =
   "Randevu bilgileri, randevu aldığınız dükkânın seçtiği süre (1, 7, 30 veya 90 gün) dolunca kalıcı olarak silinir; dükkân geçmiş randevuları daha önce elle de silebilir.";
 
 type KvkkSearchParams = Promise<{ dukkan?: string | string[] }>;
 
-type KvkkShop = { slug: string; name: string; retention_days?: number | null };
+type KvkkShop = {
+  slug: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+  /** undefined: sütun henüz yok (0006 çalışmadı); null: otomatik silme kapalı. */
+  retention_days?: number | null;
+};
 
-/** ?dukkan=slug ile gelinen aktif dükkân. Saklama cümlesi ve dönüş linki aynı sorguyu paylaşır. */
+/** ?dukkan=slug ile gelinen aktif dükkân. Sayfadaki bütün dükkâna özel parçalar bu tek sorguyu paylaşır. */
 const loadShop = cache(async (slug: string): Promise<KvkkShop | null> => {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null;
 
@@ -28,10 +38,10 @@ const loadShop = cache(async (slug: string): Promise<KvkkShop | null> => {
   const query = (columns: string) =>
     supabase.from("shops").select(columns).eq("slug", slug).eq("is_active", true).maybeSingle();
 
-  const withRetention = await query("slug, name, retention_days");
-  if (!withRetention.error) return withRetention.data as KvkkShop | null;
-  // retention_days sütunu henüz yoksa (0006 çalışmadıysa) dönüş linki yine çalışsın.
-  const basic = await query("slug, name");
+  const full = await query("slug, name, address, phone, retention_days");
+  if (!full.error) return full.data as KvkkShop | null;
+  // retention_days sütunu henüz yoksa dükkân bilgileri ve dönüş linki yine çalışsın.
+  const basic = await query("slug, name, address, phone");
   return basic.error ? null : (basic.data as KvkkShop | null);
 });
 
@@ -41,14 +51,53 @@ async function shopFrom(searchParams: KvkkSearchParams) {
   return loadShop(slug);
 }
 
+async function DataController({ searchParams }: { searchParams: KvkkSearchParams }) {
+  const shop = await shopFrom(searchParams);
+  if (!shop) return <p className="text-sm leading-6">{GENERAL_CONTROLLER}</p>;
+
+  const address = shop.address?.trim();
+  const phone = shop.phone?.trim();
+  const tel = phone ? toTelHref(phone) : null;
+
+  return (
+    <>
+      <p className="text-sm leading-6">
+        Randevu kaydı için toplanan kişisel verilerinizin veri sorumlusu, randevu
+        aldığınız dükkândır. MakaSs bu verileri dükkân adına randevu kaydını tutmak
+        için işler.
+      </p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm leading-6">
+        <dt className="text-muted-foreground">Dükkân</dt>
+        <dd className="font-semibold">{shop.name}</dd>
+          {address ? (
+            <>
+              <dt className="text-muted-foreground">Adres</dt>
+              <dd>{address}</dd>
+            </>
+          ) : null}
+          {phone ? (
+            <>
+              <dt className="text-muted-foreground">Telefon</dt>
+              <dd>
+                {tel ? (
+                  <a href={tel} className="underline underline-offset-4">
+                    {formatTrMobile(phone)}
+                  </a>
+                ) : (
+                  phone
+                )}
+              </dd>
+            </>
+          ) : null}
+      </dl>
+    </>
+  );
+}
+
 async function RetentionText({ searchParams }: { searchParams: KvkkSearchParams }) {
   const shop = await shopFrom(searchParams);
   if (!shop || shop.retention_days === undefined) return <>{GENERAL_RETENTION}</>;
-  return (
-    <>
-      {shop.name}: {retentionSentence(parseRetentionDays(shop.retention_days))}
-    </>
-  );
+  return <>{retentionSentence(parseRetentionDays(shop.retention_days))}</>;
 }
 
 const linkClass = "text-sm underline underline-offset-4";
@@ -81,17 +130,15 @@ export default function KvkkPage({ searchParams }: { searchParams: KvkkSearchPar
         </h1>
         <p className="text-sm text-muted-foreground">
           Bu metin 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında
-          hazırlanmış bir taslaktır.
+          hazırlanmıştır.
         </p>
       </div>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-semibold">Veri sorumlusu</h2>
-        <p className="text-sm leading-6">
-          Randevu aldığınız berber, kendi dükkânı için toplanan kişisel
-          verilerin veri sorumlusudur. MakaSs bu verileri berber adına randevu
-          kaydını tutmak için işler.
-        </p>
+        <Suspense fallback={<p className="text-sm leading-6">{GENERAL_CONTROLLER}</p>}>
+          <DataController searchParams={searchParams} />
+        </Suspense>
       </section>
 
       <section className="flex flex-col gap-2">

@@ -70,8 +70,11 @@ describe("startOfShopDay", () => {
 describe("retentionSentence", () => {
   it("süreyi yazar, kapalıysa elle silmeyi anlatır", () => {
     expect(retentionSentence(30)).toBe(
-      "Randevu bilgileri randevu tarihinden 30 gün sonra kalıcı olarak silinir.",
+      "Randevu bilgileriniz randevu tarihinden 30 gün sonra silinir.",
     );
-    expect(retentionSentence(null)).toMatch(/otomatik silinmez/);
+    expect(retentionSentence(null)).toBe(
+      "Randevu bilgileriniz dükkân tarafından elle silinene kadar saklanır.",
+    );
+    expect(retentionSentence(1)).toBe("Randevu bilgileriniz randevu tarihinden 1 gün sonra silinir.");
   });
 });
