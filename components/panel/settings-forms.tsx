@@ -10,6 +10,7 @@ import {
   updateWorkingHours,
 } from "@/app/panel/actions";
 import { AccountForm } from "@/components/panel/account-form";
+import { RetentionForm } from "@/components/panel/retention-form";
 import { TimeSelect } from "@/components/time-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +55,7 @@ export function SettingsForms({
       <HoursForm initial={hoursFrom(hours)} />
       <ServicesForm initial={services} />
       <RulesForm shop={shop} />
+      <RetentionForm initial={shop.retention_days} />
       <AccountForm />
     </div>
   );

@@ -31,6 +31,8 @@ export type Shop = {
   slot_step_minutes: number;
   booking_window_days: number;
   min_notice_minutes: number;
+  /** Bitmiş randevunun kaç gün sonra silineceği; null = otomatik silme kapalı. */
+  retention_days: number | null;
   is_active: boolean;
   created_at: string;
 };

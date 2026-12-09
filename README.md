@@ -30,7 +30,7 @@ copy .env.local.example .env.local
 
 `SUPABASE_SERVICE_ROLE_KEY` satır güvenliğini aşar. Yalnızca sunucu tarafında durur; tarayıcıya veya `NEXT_PUBLIC_` önekine koyma.
 
-3. Şemayı kur. Supabase Dashboard → SQL Editor → New query. `supabase/migrations/0001_init.sql` dosyasının tamamını yapıştırıp çalıştır. Betik tek seferde çalışır.
+3. Şemayı kur. Supabase Dashboard → SQL Editor → New query. `supabase/migrations/` klasöründeki dosyaları ad sırasıyla (`0001_init.sql`, `0002_…`, …) tek tek yapıştırıp çalıştır.
 
 4. Berber kullanıcısı. Authentication → Users → Add user. E-posta ve şifre ile bir kullanıcı oluştur, kullanıcının UUID'sini kopyala.
 
@@ -84,10 +84,38 @@ insert into public.appointments (
 
 İptal edilmiş bir randevu (`status = 'cancelled'`) aynı saati boşaltır. Müşteri kaydı `book_appointment` fonksiyonundan gelir; anonim rol tabloyu doğrudan okuyamaz.
 
+## Geçmiş randevuların silinmesi
+
+KVKK gereği müşteri bilgileri gereğinden uzun tutulmaz. Her dükkânın `retention_days` değeri (panel → Ayarlar → Geçmiş randevular) bitmiş randevunun kaç gün sonra kalıcı silineceğini belirler: 1, 7, 30 (varsayılan) veya 90 gün; boşsa otomatik silme kapalıdır. Silmeyi `delete_expired_appointments()` yapar; her gece 03:00'te (Europe/Istanbul) pg_cron ile çalışır.
+
+`0006_retention.sql` pg_cron'u açmayı dener. Açamazsa hata vermez, yalnızca uyarı yazar ve zamanlama yapılmaz. Supabase'de pg_cron'u açmak için:
+
+1. Dashboard → Database → Extensions → `pg_cron` → Enable (ya da SQL Editor'de `create extension if not exists pg_cron;`).
+2. SQL Editor'de zamanlamayı kur. pg_cron saatleri UTC yorumlar; 00:00 UTC = 03:00 İstanbul:
+
+```sql
+select cron.schedule(
+  'delete-expired-appointments',
+  '0 0 * * *',
+  'select public.delete_expired_appointments()'
+);
+```
+
+3. Kontrol: `select jobname, schedule, active from cron.job;` Son çalışmalar: `select * from cron.job_run_details order by start_time desc limit 5;`
+
+Elle denemek için `select * from public.delete_expired_appointments();` silinen randevu ve kapatma sayısını döner.
+
 ## Komutlar
 
 ```bash
 npm run dev
 npm run build
 npm run lint
+npm test
+```
+
+Veritabanı testleri yerel PostgreSQL ister; geçici bir küme açıp kapatır:
+
+```bash
+PG_BIN="/c/Program Files/PostgreSQL/18/bin" bash scripts/test-db.sh
 ```

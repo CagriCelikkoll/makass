@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import {
   createManualAppointment,
+  deletePastAppointment,
   getManualSlots,
   updateAppointmentStatus,
 } from "@/app/panel/actions";
@@ -35,6 +36,7 @@ import { TimeSelect } from "@/components/time-select";
 import { addCalendarDays } from "@/lib/booking-days";
 import { formatTrMobile, toTelHref, toWhatsAppHref } from "@/lib/phone";
 import type { PanelAppointment, PanelClosure, PanelService } from "@/lib/panel-data";
+import { isAppointmentEnded } from "@/lib/retention";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -50,6 +52,7 @@ type Props = {
 export function AppointmentsBoard(props: Props) {
   const router = useRouter();
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [manualOpen, setManualOpen] = useState(false);
 
@@ -76,6 +79,20 @@ export function AppointmentsBoard(props: Props) {
 
   const canMarkPresence = props.day <= props.today;
   const highlightedId = highlightAppointment(props.appointments);
+  const now = new Date();
+
+  function remove(id: string) {
+    startTransition(async () => {
+      const result = await deletePastAppointment(id);
+      setDeleteId(null);
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      toast.success("Randevu silindi.");
+      router.refresh();
+    });
+  }
 
   function setStatus(
     id: string,
@@ -132,6 +149,8 @@ export function AppointmentsBoard(props: Props) {
               onNoShow={() => setStatus(entry.item.id, "no_show")}
               onRestore={() => setStatus(entry.item.id, "confirmed")}
               onCancel={() => setCancelId(entry.item.id)}
+              ended={isAppointmentEnded(entry.item.endsAt, now)}
+              onDelete={() => setDeleteId(entry.item.id)}
             />
           ),
         )}
@@ -146,6 +165,8 @@ export function AppointmentsBoard(props: Props) {
             onNoShow={() => setStatus(appointment.id, "no_show")}
             onRestore={() => setStatus(appointment.id, "confirmed")}
             onCancel={() => setCancelId(appointment.id)}
+            ended={isAppointmentEnded(appointment.endsAt, now)}
+            onDelete={() => setDeleteId(appointment.id)}
           />
         ))}
       </div>
@@ -174,6 +195,27 @@ export function AppointmentsBoard(props: Props) {
               onClick={() => cancelId && setStatus(cancelId, "cancelled")}
             >
               İptal et
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={deleteId !== null} onOpenChange={(open) => !open && setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Randevu kalıcı olarak silinsin mi?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Müşterinin adı ve telefonu da silinir. Bu işlem geri alınamaz.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Vazgeç</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={pending || !deleteId}
+              onClick={() => deleteId && remove(deleteId)}
+            >
+              Sil
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -217,6 +259,8 @@ function AppointmentCard({
   onNoShow,
   onRestore,
   onCancel,
+  ended,
+  onDelete,
 }: {
   appointment: PanelAppointment;
   pending: boolean;
@@ -226,6 +270,8 @@ function AppointmentCard({
   onNoShow: () => void;
   onRestore: () => void;
   onCancel: () => void;
+  ended: boolean;
+  onDelete: () => void;
 }) {
   const cancelled = appointment.status === "cancelled";
   const arrived = appointment.status === "completed";
@@ -308,6 +354,17 @@ function AppointmentCard({
               İptal
             </Button>
           </div>
+        ) : null}
+        {ended ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11 w-fit px-3 text-sm text-destructive"
+            disabled={pending}
+            onClick={onDelete}
+          >
+            Sil
+          </Button>
         ) : null}
       </CardContent>
     </Card>

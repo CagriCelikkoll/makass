@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getAvailableSlots, shopWeekday } from "@/lib/availability";
-import { addCalendarDays, isCalendarDay } from "@/lib/booking-days";
+import { addCalendarDays, isCalendarDay, shopToday } from "@/lib/booking-days";
 import { normalizeTrMobile } from "@/lib/phone";
 import {
   choosePanelShop,
@@ -18,6 +18,7 @@ import {
   type WorkingDayInput,
 } from "@/lib/panel";
 import { requirePanelShop, requireShopOwner } from "@/lib/panel-auth";
+import { isAppointmentEnded, isRetentionDays, startOfShopDay } from "@/lib/retention";
 import { createClient } from "@/lib/supabase/server";
 
 const GENERIC = "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
@@ -607,5 +608,80 @@ export async function changePassword(input: { password: string; repeat: string }
       message: (error.code && PASSWORD_ERRORS[error.code]) || GENERIC,
     };
   }
+  return { ok: true as const };
+}
+
+/** Otomatik silme süresi (yalnızca owner). null = kapalı. */
+export async function updateRetention(days: number | null) {
+  const access = await ownerOnly();
+  if (!access || !isRetentionDays(days)) {
+    return { ok: false as const, message: GENERIC };
+  }
+
+  const { error } = await access.supabase
+    .from("shops")
+    .update({ retention_days: days })
+    .eq("id", access.shop.id);
+
+  if (error) return { ok: false as const, message: GENERIC };
+  refreshPanel();
+  return { ok: true as const };
+}
+
+/** "Geçmişi şimdi temizle" (yalnızca owner): bugünden önce biten bütün randevular kalıcı silinir. */
+export async function clearPastAppointments() {
+  const access = await ownerOnly();
+  if (!access) return { ok: false as const, message: GENERIC };
+
+  const today = shopToday(new Date(), access.shop.timezone);
+  const cutoff = startOfShopDay(today, access.shop.timezone);
+
+  const { data, error } = await access.supabase
+    .from("appointments")
+    .delete()
+    .eq("shop_id", access.shop.id)
+    .lte("ends_at", cutoff.toISOString())
+    .select("id");
+
+  if (error) return { ok: false as const, message: GENERIC };
+  refreshPanel();
+  return { ok: true as const, count: data?.length ?? 0 };
+}
+
+/** Bitmiş tek randevuyu kalıcı siler (owner ve staff). Gelecekteki randevu silinmez, iptal edilir. */
+export async function deletePastAppointment(appointmentId: string) {
+  const access = await member();
+  if (!access || !z.uuid().safeParse(appointmentId).success) {
+    return { ok: false as const, message: GENERIC };
+  }
+
+  const { data: row } = await access.supabase
+    .from("appointments")
+    .select("id, shop_id, ends_at")
+    .eq("id", appointmentId)
+    .maybeSingle();
+
+  if (!row || row.shop_id !== access.shop.id) {
+    return { ok: false as const, message: "Bu kayıt bulunamadı." };
+  }
+
+  const now = new Date();
+  if (!isAppointmentEnded(row.ends_at, now)) {
+    return { ok: false as const, message: "Yalnızca bitmiş randevular silinebilir." };
+  }
+
+  const { data: deleted, error } = await access.supabase
+    .from("appointments")
+    .delete()
+    .eq("id", row.id)
+    .eq("shop_id", access.shop.id)
+    .lte("ends_at", now.toISOString())
+    .select("id");
+
+  if (error || !deleted?.length) {
+    return { ok: false as const, message: GENERIC };
+  }
+
+  refreshPanel();
   return { ok: true as const };
 }

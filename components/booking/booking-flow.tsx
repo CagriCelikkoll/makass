@@ -373,7 +373,7 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                     className="mt-0.5 size-5"
                   />
                   <Label htmlFor="kvkk" className="text-sm leading-5 font-normal">
-                    <Link href="/kvkk" className="underline underline-offset-4">
+                    <Link href={`/kvkk?dukkan=${shop.slug}`} className="underline underline-offset-4">
                       Aydınlatma metnini
                     </Link>{" "}
                     okudum

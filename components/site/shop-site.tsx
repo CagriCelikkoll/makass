@@ -389,7 +389,7 @@ export function ShopSite({
         <p className="text-(--site-text)">{shop.name}</p>
         <p className="mt-3">
           <Link
-            href="/kvkk"
+            href={`/kvkk?dukkan=${shop.slug}`}
             className="underline underline-offset-4 transition-colors hover:text-(--site-brand)"
           >
             KVKK

@@ -14,6 +14,8 @@ export type PanelShop = {
   slot_step_minutes: number;
   booking_window_days: number;
   min_notice_minutes: number;
+  /** Bitmiş randevunun kaç gün sonra silineceği; null = otomatik silme kapalı. */
+  retention_days: number | null;
   is_active: boolean;
 };
 
@@ -51,7 +53,7 @@ export async function requirePanelShop(): Promise<
   const { data: rows, error: memberError } = await supabase
     .from("shop_members")
     .select(
-      "role, shops(id, slug, name, phone, address, timezone, slot_step_minutes, booking_window_days, min_notice_minutes, is_active)",
+      "role, shops(id, slug, name, phone, address, timezone, slot_step_minutes, booking_window_days, min_notice_minutes, retention_days, is_active)",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: true });

@@ -2,13 +2,50 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+
+import { parseRetentionDays, retentionSentence } from "@/lib/retention";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Aydınlatma Metni | MakaSs",
   description: "Randevu sırasında işlenen kişisel verilere ilişkin taslak aydınlatma metni.",
 };
 
-export default function KvkkPage() {
+/** Dükkân bilinmiyorsa (link ?dukkan= taşımıyorsa) genel cümle. */
+const GENERAL_RETENTION =
+  "Randevu bilgileri, randevu aldığınız dükkânın seçtiği süre (1, 7, 30 veya 90 gün) dolunca kalıcı olarak silinir; dükkân geçmiş randevuları daha önce elle de silebilir.";
+
+async function RetentionText({
+  searchParams,
+}: {
+  searchParams: Promise<{ dukkan?: string | string[] }>;
+}) {
+  const { dukkan } = await searchParams;
+  const slug = typeof dukkan === "string" ? dukkan.trim().toLowerCase() : "";
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return <>{GENERAL_RETENTION}</>;
+
+  const supabase = await createClient();
+  const { data: shop } = await supabase
+    .from("shops")
+    .select("name, retention_days")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (!shop) return <>{GENERAL_RETENTION}</>;
+  return (
+    <>
+      {shop.name}: {retentionSentence(parseRetentionDays(shop.retention_days))}
+    </>
+  );
+}
+
+export default function KvkkPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ dukkan?: string | string[] }>;
+}) {
   return (
     <main className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
       <p className="text-sm font-medium text-muted-foreground">
@@ -49,9 +86,9 @@ export default function KvkkPage() {
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-semibold">Saklama süresi</h2>
         <p className="text-sm leading-6">
-          Veriler, randevu tarihinden itibaren bir yıl boyunca saklanır; süre
-          dolunca silinir veya anonim hale getirilir. Yasal bir yükümlülük daha
-          uzun saklamayı gerektirirse o süre uygulanır.
+          <Suspense fallback={GENERAL_RETENTION}>
+            <RetentionText searchParams={searchParams} />
+          </Suspense>
         </p>
       </section>
 
