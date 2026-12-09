@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -12,15 +11,9 @@ import { buildPublicHours } from "@/lib/site-hours";
 import { hairSalonJsonLd, jsonLdLogoUrl } from "@/lib/site-jsonld";
 import { brandIcons } from "@/lib/site-metadata";
 import { isLocalImage } from "@/lib/image-src";
+import { shopLinks } from "@/lib/shop-request";
 
 export const instant = false;
-
-async function requestOrigin() {
-  const headerList = await headers();
-  const host = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "";
-  const proto = headerList.get("x-forwarded-proto") ?? "https";
-  return host ? `${proto}://${host}` : "";
-}
 
 export async function generateMetadata({
   params,
@@ -37,8 +30,8 @@ export async function generateMetadata({
     ? `${site.shop.name} | ${hero.titleLine1} ${hero.titleLine2}`
     : site.shop.name;
   const description = hero?.subtitle ?? `${site.shop.name} berber`;
-  const origin = await requestOrigin();
-  const url = origin ? `${origin}/${site.shop.slug}` : `/${site.shop.slug}`;
+  const { urls } = await shopLinks(site.shop.slug);
+  const { origin, home: url } = urls;
   // Paylaşım görseli tam adres ister; site içi yol alan adıyla tamamlanır.
   const image =
     hero?.imageUrl && isLocalImage(hero.imageUrl)
@@ -49,6 +42,7 @@ export async function generateMetadata({
     title,
     description,
     ...brandIcons(site.content.brand),
+    alternates: { canonical: url },
     openGraph: {
       title,
       description,
@@ -93,14 +87,13 @@ async function ShopClock({
   await io();
   const today = shopWeekday(new Date(), site.shop.timezone);
   const hours = buildPublicHours(site.workingHours, today);
-  const origin = await requestOrigin();
-  const url = origin ? `${origin}/${site.shop.slug}` : `/${site.shop.slug}`;
+  const { paths, urls } = await shopLinks(site.shop.slug);
   const jsonLd = hairSalonJsonLd({
     name: site.shop.name,
-    url,
+    url: urls.home,
     phone: site.content.contact?.phone ?? site.shop.phone,
     address: site.content.contact?.address ?? site.shop.address,
-    logo: jsonLdLogoUrl(site.content.brand?.logoUrl, origin),
+    logo: jsonLdLogoUrl(site.content.brand?.logoUrl, urls.origin),
     hours: site.workingHours,
   });
 
@@ -110,7 +103,7 @@ async function ShopClock({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ShopSite site={site} hours={hours} />
+      <ShopSite site={site} hours={hours} paths={paths} />
     </ShopFrame>
   );
 }

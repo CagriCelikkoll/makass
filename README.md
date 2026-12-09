@@ -105,6 +105,15 @@ select cron.schedule(
 
 Elle denemek için `select * from public.delete_expired_appointments();` silinen randevu ve kapatma sayısını döner.
 
+## Özel alan adı
+
+Bir dükkân kendi alan adıyla açılabilir (ör. `haltinmakas.com` → `altinmakas`). Alan adı `shops.custom_domain` sütunundadır: küçük harf, `www.` olmadan (`0007_custom_domain.sql`). Örnek: `supabase/update_altinmakas_domain.sql`.
+
+- `proxy.ts` host'u (www. atılarak) dükkânlarla eşler; eşleme 5 dakika önbellekte tutulur. `/` → `/{slug}`, `/randevu` → `/{slug}/randevu`, `/kvkk` → `/kvkk?dukkan={slug}` olarak adres çubuğu değişmeden açılır.
+- `www.` ile gelen istek 308 ile `www.`'suz adrese gider. `/panel` ve `/giris` ana adrese (`NEXT_PUBLIC_MAIN_URL`) yönlendirilir. Başka dükkânın sayfası bu domainde 404 döner.
+- Ana adres `NEXT_PUBLIC_MAIN_URL` ortam değişkenidir (ör. `https://makass-liard.vercel.app`); yoksa isteğin adresi kullanılır. Değişken derlemede gömülür: Vercel'de değiştirince yeniden deploy edin.
+- Vercel'de alan adı projeye eklenmeli (Settings → Domains: `haltinmakas.com` ve `www.haltinmakas.com`) ve DNS kayıtları Vercel'in gösterdiği gibi girilmelidir.
+
 ## Komutlar
 
 ```bash
