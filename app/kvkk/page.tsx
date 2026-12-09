@@ -1,8 +1,8 @@
-// TASLAK — hukuki kontrol gerekir
+// TASLAK — hukuki kontrol gerekir. Bu not sayfada gösterilmez.
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 
 import { parseRetentionDays, retentionSentence } from "@/lib/retention";
 import { createClient } from "@/lib/supabase/server";
@@ -16,24 +16,34 @@ export const metadata: Metadata = {
 const GENERAL_RETENTION =
   "Randevu bilgileri, randevu aldığınız dükkânın seçtiği süre (1, 7, 30 veya 90 gün) dolunca kalıcı olarak silinir; dükkân geçmiş randevuları daha önce elle de silebilir.";
 
-async function RetentionText({
-  searchParams,
-}: {
-  searchParams: Promise<{ dukkan?: string | string[] }>;
-}) {
-  const { dukkan } = await searchParams;
-  const slug = typeof dukkan === "string" ? dukkan.trim().toLowerCase() : "";
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return <>{GENERAL_RETENTION}</>;
+type KvkkSearchParams = Promise<{ dukkan?: string | string[] }>;
+
+type KvkkShop = { slug: string; name: string; retention_days?: number | null };
+
+/** ?dukkan=slug ile gelinen aktif dükkân. Saklama cümlesi ve dönüş linki aynı sorguyu paylaşır. */
+const loadShop = cache(async (slug: string): Promise<KvkkShop | null> => {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null;
 
   const supabase = await createClient();
-  const { data: shop } = await supabase
-    .from("shops")
-    .select("name, retention_days")
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .maybeSingle();
+  const query = (columns: string) =>
+    supabase.from("shops").select(columns).eq("slug", slug).eq("is_active", true).maybeSingle();
 
-  if (!shop) return <>{GENERAL_RETENTION}</>;
+  const withRetention = await query("slug, name, retention_days");
+  if (!withRetention.error) return withRetention.data as KvkkShop | null;
+  // retention_days sütunu henüz yoksa (0006 çalışmadıysa) dönüş linki yine çalışsın.
+  const basic = await query("slug, name");
+  return basic.error ? null : (basic.data as KvkkShop | null);
+});
+
+async function shopFrom(searchParams: KvkkSearchParams) {
+  const { dukkan } = await searchParams;
+  const slug = typeof dukkan === "string" ? dukkan.trim().toLowerCase() : "";
+  return loadShop(slug);
+}
+
+async function RetentionText({ searchParams }: { searchParams: KvkkSearchParams }) {
+  const shop = await shopFrom(searchParams);
+  if (!shop || shop.retention_days === undefined) return <>{GENERAL_RETENTION}</>;
   return (
     <>
       {shop.name}: {retentionSentence(parseRetentionDays(shop.retention_days))}
@@ -41,16 +51,30 @@ async function RetentionText({
   );
 }
 
-export default function KvkkPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ dukkan?: string | string[] }>;
-}) {
+const linkClass = "text-sm underline underline-offset-4";
+
+function HomeLink() {
+  return (
+    <Link href="/" className={linkClass}>
+      Ana sayfa
+    </Link>
+  );
+}
+
+/** Bir dükkândan gelindiyse o dükkânın sitesine, yoksa ana sayfaya döner. */
+async function BackLink({ searchParams }: { searchParams: KvkkSearchParams }) {
+  const shop = await shopFrom(searchParams);
+  if (!shop) return <HomeLink />;
+  return (
+    <Link href={`/${shop.slug}`} className={linkClass}>
+      ← {shop.name}
+    </Link>
+  );
+}
+
+export default function KvkkPage({ searchParams }: { searchParams: KvkkSearchParams }) {
   return (
     <main className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
-      <p className="text-sm font-medium text-muted-foreground">
-        TASLAK — hukuki kontrol gerekir
-      </p>
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">
           Kişisel verilerin işlenmesine ilişkin aydınlatma metni
@@ -102,9 +126,9 @@ export default function KvkkPage({
         </p>
       </section>
 
-      <Link href="/" className="text-sm underline underline-offset-4">
-        Ana sayfa
-      </Link>
+      <Suspense fallback={<HomeLink />}>
+        <BackLink searchParams={searchParams} />
+      </Suspense>
     </main>
   );
 }

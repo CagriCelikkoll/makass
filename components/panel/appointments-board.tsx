@@ -356,15 +356,14 @@ function AppointmentCard({
           </div>
         ) : null}
         {ended ? (
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            className="h-11 w-fit px-3 text-sm text-destructive"
+            className="site-btn site-alert min-h-11 w-fit border-current bg-transparent px-5 hover:bg-destructive/10 hover:shadow-none"
             disabled={pending}
             onClick={onDelete}
           >
             Sil
-          </Button>
+          </button>
         ) : null}
       </CardContent>
     </Card>
