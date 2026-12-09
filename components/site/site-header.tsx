@@ -12,12 +12,12 @@ function subscribeScroll(onChange: () => void) {
 }
 
 export function SiteHeader({
-  slug,
+  bookingHref,
   name,
   markUrl,
   visible,
 }: {
-  slug: string;
+  bookingHref: string;
   name: string;
   markUrl?: string;
   visible: {
@@ -69,7 +69,7 @@ export function SiteHeader({
           ))}
         </nav>
         <Link
-          href={`/${slug}/randevu`}
+          href={bookingHref}
           className="site-btn site-btn-primary ml-auto min-h-10 shrink-0 px-3 sm:px-4 lg:ml-4"
         >
           Randevu Al

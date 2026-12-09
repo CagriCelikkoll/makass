@@ -15,6 +15,7 @@ const subscribeNever = () => () => {};
 export function PanelShell({
   shopName,
   slug,
+  shareUrl,
   markUrl,
   role,
   shops,
@@ -23,6 +24,8 @@ export function PanelShell({
 }: {
   shopName: string | null;
   slug: string | null;
+  /** Sunucunun bildiği tam randevu adresi (özel domain ya da ana adres); yoksa tarayıcının adresi kullanılır. */
+  shareUrl: string | null;
   markUrl?: string;
   role: ShopRole;
   shops: SwitcherShop[];
@@ -37,7 +40,7 @@ export function PanelShell({
   );
   const [copied, setCopied] = useState(false);
 
-  const bookingUrl = slug && origin ? `${origin}/${slug}` : null;
+  const bookingUrl = shareUrl ?? (slug && origin ? `${origin}/${slug}` : null);
 
   async function copyLink() {
     if (!bookingUrl) return;

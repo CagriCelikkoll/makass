@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { PanelShell } from "@/components/panel/panel-shell";
 import { PanelTheme } from "@/components/panel/panel-theme";
 import { Toaster } from "@/components/ui/sonner";
+import { configuredMainUrl } from "@/lib/custom-domain";
 import { requirePanelShop } from "@/lib/panel-auth";
+import { shopPublicUrls } from "@/lib/shop-urls";
 import { DEFAULT_THEME, parseSiteContent, parseTheme, type SiteTheme } from "@/lib/site-schema";
 
 export const instant = false;
@@ -27,14 +29,32 @@ async function PanelFrame({ children }: { children: ReactNode }) {
   const access = await requirePanelShop();
   let theme: SiteTheme = { ...DEFAULT_THEME };
   let markUrl: string | undefined;
+  let shareUrl: string | null = null;
   if (access.ok) {
-    const { data } = await access.supabase
-      .from("shop_sites")
-      .select("theme, content")
-      .eq("shop_id", access.shop.id)
-      .maybeSingle();
+    const [{ data }, domainResult] = await Promise.all([
+      access.supabase
+        .from("shop_sites")
+        .select("theme, content")
+        .eq("shop_id", access.shop.id)
+        .maybeSingle(),
+      // Ayrı sorgu: 0007 çalışmadıysa sütun yoktur, panel yine açılır.
+      access.supabase
+        .from("shops")
+        .select("custom_domain")
+        .eq("id", access.shop.id)
+        .maybeSingle(),
+    ]);
     theme = parseTheme(data?.theme);
     markUrl = parseSiteContent(data?.content).brand?.markUrl;
+    const customDomain = domainResult.error
+      ? null
+      : ((domainResult.data as { custom_domain: string | null } | null)?.custom_domain ?? null);
+    const mainUrl = configuredMainUrl();
+    if (customDomain) {
+      shareUrl = shopPublicUrls(access.shop.slug, customDomain, "").booking;
+    } else if (mainUrl) {
+      shareUrl = shopPublicUrls(access.shop.slug, null, mainUrl).home;
+    }
   }
 
   return (
@@ -42,6 +62,7 @@ async function PanelFrame({ children }: { children: ReactNode }) {
       <PanelShell
         shopName={access.ok ? access.shop.name : null}
         slug={access.ok ? access.shop.slug : null}
+        shareUrl={shareUrl}
         markUrl={markUrl}
         role={access.ok ? access.role : "staff"}
         shops={

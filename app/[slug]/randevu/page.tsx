@@ -10,6 +10,7 @@ import { ShopMark } from "@/components/site/shop-logo";
 import { buildBookingDays } from "@/lib/booking-days";
 import { formatTrMobile, toTelHref } from "@/lib/phone";
 import { getBookableShop, getPublicSite } from "@/lib/public-shop";
+import { shopLinks } from "@/lib/shop-request";
 import { brandIcons } from "@/lib/site-metadata";
 import { DEFAULT_THEME } from "@/lib/site-schema";
 
@@ -25,11 +26,13 @@ export async function generateMetadata({
   const data = await getBookableShop(slug);
   if (!data) return { title: "MakaSs" };
   const site = await getPublicSite(slug);
+  const { urls } = await shopLinks(data.shop.slug);
 
   return {
     title: `${data.shop.name} — Online Randevu | MakaSs`,
     description: `${data.shop.name} için online randevu alın.`,
     ...brandIcons(site?.content.brand),
+    alternates: { canonical: urls.booking },
   };
 }
 
@@ -71,6 +74,7 @@ async function BookingClock({
     workingHours: data.workingHours,
   });
   const site = await getPublicSite(data.shop.slug);
+  const { paths } = await shopLinks(data.shop.slug);
   const telHref = data.shop.phone ? toTelHref(data.shop.phone) : null;
   // Fiyat gizliyse istemciye de gönderilmez.
   const services = site?.showPrices
@@ -82,7 +86,7 @@ async function BookingClock({
       <main>
         <header className="mx-auto flex w-full max-w-lg flex-col items-start gap-5 px-4 pt-6">
           <Link
-            href={`/${data.shop.slug}`}
+            href={paths.home}
             className="text-sm text-(--site-muted) transition-colors hover:text-(--site-brand)"
           >
             ← Siteye dön
@@ -103,7 +107,7 @@ async function BookingClock({
             <p className="text-sm text-(--site-muted)">{data.shop.address}</p>
           ) : null}
         </header>
-        <BookingFlow shop={data.shop} services={services} days={days} />
+        <BookingFlow shop={data.shop} services={services} days={days} kvkkHref={paths.kvkk} />
       </main>
     </ShopFrame>
   );

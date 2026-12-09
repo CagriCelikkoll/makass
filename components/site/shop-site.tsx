@@ -22,6 +22,7 @@ import { formatTrMobile, toTelHref, toWhatsAppHref } from "@/lib/phone";
 import type { PublicSite } from "@/lib/public-shop";
 import type { PublicHourLine } from "@/lib/site-hours";
 import { isLocalImage } from "@/lib/image-src";
+import type { ShopPaths } from "@/lib/shop-urls";
 import { cn } from "@/lib/utils";
 
 const hygieneIcons = [ShieldCheck, Sparkles, Wind, Droplets];
@@ -37,9 +38,11 @@ function money(price: number) {
 export function ShopSite({
   site,
   hours,
+  paths,
 }: {
   site: PublicSite;
   hours: PublicHourLine[];
+  paths: ShopPaths;
 }) {
   const { shop, content, gallery, siteServices, showPrices } = site;
   const phone = content.contact?.phone ?? shop.phone;
@@ -59,7 +62,7 @@ export function ShopSite({
   return (
     <div id="top">
       <SiteHeader
-        slug={shop.slug}
+        bookingHref={paths.booking}
         name={shop.name}
         markUrl={content.brand?.markUrl}
         visible={{
@@ -103,7 +106,7 @@ export function ShopSite({
             </p>
             <div className="flex flex-wrap gap-3">
               <Link
-                href={`/${shop.slug}/randevu`}
+                href={paths.booking}
                 className="site-btn site-btn-primary"
               >
                 Randevu Al
@@ -215,7 +218,7 @@ export function ShopSite({
                         : ""}
                     </p>
                     <Link
-                      href={`/${shop.slug}/randevu`}
+                      href={paths.booking}
                       className="pt-2 text-sm text-(--site-brand) transition-colors hover:text-(--site-brand-soft)"
                     >
                       Randevu Al →
@@ -370,7 +373,7 @@ export function ShopSite({
           </h2>
           <p className="mt-4 text-(--site-muted)">{content.closing.ctaText}</p>
           <Link
-            href={`/${shop.slug}/randevu`}
+            href={paths.booking}
             className="site-btn site-btn-primary mt-10"
           >
             Randevu Al
@@ -389,14 +392,14 @@ export function ShopSite({
         <p className="text-(--site-text)">{shop.name}</p>
         <p className="mt-3">
           <Link
-            href={`/kvkk?dukkan=${shop.slug}`}
+            href={paths.kvkk}
             className="underline underline-offset-4 transition-colors hover:text-(--site-brand)"
           >
             KVKK
           </Link>
         </p>
         <p className="mt-3 text-xs">
-          <Link href="/" className="transition-colors hover:text-(--site-brand)">
+          <Link href={paths.platform} className="transition-colors hover:text-(--site-brand)">
             MakaSs ile oluşturuldu
           </Link>
         </p>

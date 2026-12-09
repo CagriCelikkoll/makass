@@ -18,6 +18,8 @@ type BookingFlowProps = {
   shop: PublicShop;
   services: PublicService[];
   days: BookingDay[];
+  /** KVKK linki: özel domainde /kvkk, ana adreste /kvkk?dukkan=slug. */
+  kvkkHref: string;
 };
 
 function formatPrice(price: number): string {
@@ -28,7 +30,7 @@ function formatPrice(price: number): string {
   }).format(price);
 }
 
-export function BookingFlow({ shop, services, days }: BookingFlowProps) {
+export function BookingFlow({ shop, services, days, kvkkHref }: BookingFlowProps) {
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [slot, setSlot] = useState<OpenSlot | null>(null);
@@ -373,7 +375,7 @@ export function BookingFlow({ shop, services, days }: BookingFlowProps) {
                     className="mt-0.5 size-5"
                   />
                   <Label htmlFor="kvkk" className="text-sm leading-5 font-normal">
-                    <Link href={`/kvkk?dukkan=${shop.slug}`} className="underline underline-offset-4">
+                    <Link href={kvkkHref} className="underline underline-offset-4">
                       Aydınlatma metnini
                     </Link>{" "}
                     okudum
