@@ -114,6 +114,35 @@ Bir dükkân kendi alan adıyla açılabilir (ör. `haltinmakas.com` → `altinm
 - Ana adres `NEXT_PUBLIC_MAIN_URL` ortam değişkenidir (ör. `https://makass-liard.vercel.app`); yoksa isteğin adresi kullanılır. Değişken derlemede gömülür: Vercel'de değiştirince yeniden deploy edin.
 - Vercel'de alan adı projeye eklenmeli (Settings → Domains: `haltinmakas.com` ve `www.haltinmakas.com`) ve DNS kayıtları Vercel'in gösterdiği gibi girilmelidir.
 
+## WhatsApp hatırlatma
+
+Owner, panel → Ayarlar → WhatsApp ayarları sayfasından modu seçer: kapalı (varsayılan), sadece elle, otomatik. Önce `0008_whatsapp.sql` SQL Editor'de çalıştırılmalıdır.
+
+**Elle:** Gelecekteki onaylı randevularda "WhatsApp'tan hatırlat" butonu çıkar. Dükkânın kendi WhatsApp'ını hazır mesajla açar ve kaydı tutar. Ek kurulum gerekmez.
+
+**Otomatik:** WhatsApp Business Cloud API kullanır. Bütün dükkânların mesajları ortam değişkenlerindeki tek numaradan gider; şablonda dükkân adını kullanın.
+
+1. Meta'da bir WhatsApp Business hesabı, gönderen numara ve ödeme yöntemi tanımlayın. `whatsapp_business_messaging` izinli kalıcı bir sistem kullanıcısı anahtarı oluşturun.
+2. WhatsApp Manager'da "utility" kategorisinde bir şablon oluşturup onaylatın. Yalnızca gövde değişkenleri desteklenir. Örnek: `Merhaba {{1}}, {{2}} randevunuzu hatırlatırız: {{3}}, saat {{4}}.`
+3. Vercel'de ortam değişkenlerini ekleyip yeniden deploy edin. Biri eksikse otomatik mod seçilemez:
+
+| Değişken | Değer |
+| --- | --- |
+| `WHATSAPP_ACCESS_TOKEN` | Sistem kullanıcısı anahtarı |
+| `WHATSAPP_PHONE_NUMBER_ID` | Gönderen numaranın kimliği (telefon numarası değil) |
+| `CRON_SECRET` | En az 16 karakterlik rastgele harf ve rakam; Vercel Cron bunu kendisi gönderir |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role key |
+
+4. Panelde otomatik modu seçin; şablon adını, dilini ve değişken eşlemesini girin.
+
+**Zamanlama:** `vercel.json` işi her gün 09:00 UTC'de (12:00 İstanbul) çalıştırır. Vercel Hobby günde birden fazla çalışmaya izin vermez (daha sık ifade deploy'u düşürür) ve işi o saat içinde herhangi bir dakikada başlatır. Pro planda `schedule` değerini `*/10 * * * *` yapın; panel 24 saatten kısa hatırlatma sürelerini kendiliğinden açar.
+
+Bir çalışma en fazla 4 dakika sürer ve mesajlar arasında 1–3 saniye bekler; yani günlük çalışmada bütün dükkânlar için toplam 80–100 mesaj gidebilir. Daha fazlası için Pro zamanlaması gerekir.
+
+"Gönderildi" kaydı, Meta'nın mesajı kabul ettiği anlamına gelir; teslim bilgisi (webhook) izlenmez.
+
+Elle denemek için: `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/whatsapp`. Bu istek **gerçek mesaj gönderir**.
+
 ## Komutlar
 
 ```bash

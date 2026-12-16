@@ -87,6 +87,26 @@ export type BusyRange = {
   ends_at: string;
 };
 
+export type WhatsAppMode = "off" | "manual" | "auto";
+
+export type WhatsAppSettings = {
+  shop_id: string;
+  mode: WhatsAppMode;
+  daily_limit: number;
+  send_from: string;
+  send_until: string;
+  remind_before_hours: number;
+  /** Elle hatırlatmanın (wa.me) serbest metni. */
+  manual_template: string;
+  /** Otomatik hatırlatmanın Meta onaylı şablonu. */
+  template_name: string | null;
+  template_language: string;
+  template_variables: unknown;
+  updated_at: string;
+};
+
+export type WhatsAppMessageStatus = "opened" | "sending" | "sent" | "failed" | "unknown";
+
 export type ShopMemberRole = "owner" | "staff";
 
 export type ShopMember = {

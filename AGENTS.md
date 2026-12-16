@@ -43,6 +43,7 @@ Berberler için çok dükkânlı online randevu sistemi. Sonraki adımlarda bu d
 app/                  App Router sayfaları
 components/ui/        shadcn/ui bileşenleri
 lib/supabase/         tarayıcı istemcisi, sunucu istemcisi, oturum yenileme
+lib/whatsapp/         hatırlatma mesajı, gönderim sağlayıcısı, cron işi
 lib/types.ts          tablo ve fonksiyon tipleri
 lib/utils.ts          shadcn cn yardımcısı
 proxy.ts              Next.js 16 istek sınırı (eski adı middleware)
@@ -51,7 +52,7 @@ supabase/seed.sql     demo dükkân
 supabase/add_member_template.sql  dükkâna e-postayla üye (owner/staff) ekleme
 ```
 
-Next.js 16, `middleware.ts` dosyasını `proxy.ts` olarak yeniden adlandırdı. Oturum yenileme ve `/panel` koruması `proxy.ts` içindedir. Giriş yapmamış istek `/giris` adresine gider. `/giris` sayfası bu adımda yok.
+Next.js 16, `middleware.ts` dosyasını `proxy.ts` olarak yeniden adlandırdı. Oturum yenileme ve `/panel` koruması `proxy.ts` içindedir. Giriş yapmamış istek `/giris` adresine gider.
 
 ## Kurallar
 
@@ -67,5 +68,10 @@ Next.js 16, `middleware.ts` dosyasını `proxy.ts` olarak yeniden adlandırdı. 
 - Haftanın günü `working_hours.weekday` alanında 0 = Pazartesi … 6 = Pazar.
 - Saklama (KVKK): `shops.retention_days` 1, 7, 30 (varsayılan) veya 90; null = otomatik silme kapalı. `delete_expired_appointments()` (yalnızca pg_cron/SQL, her gece 03:00 İstanbul) süresi dolan randevu ve kapatmaları kalıcı siler. Panelde owner süreyi seçer ve "Geçmişi şimdi temizle" ile bugünden önce bitenleri siler; owner ve staff bitmiş tek randevuyu siler (gelecekteki randevu silinmez, iptal edilir). `/kvkk?dukkan=slug` süreyi dükkâna göre yazar. Veritabanı testleri: `supabase/tests/`, çalıştırma `scripts/test-db.sh`.
 - Özel alan adı: `shops.custom_domain` (unique, küçük harf, `www.`'suz). `proxy.ts` host'u `lib/custom-domain.ts` ile eşler (5 dk önbellek): `/`, `/randevu`, `/kvkk` dükkâna rewrite edilir; `www.` 308; `/panel` ve `/giris` `NEXT_PUBLIC_MAIN_URL`'e gider; başka yol 404. Dükkân sitesindeki linkler yalnızca `shopPaths`/`shopLinks` (`lib/shop-urls.ts`, `lib/shop-request.ts`) ile üretilir; `/${slug}` elle yazılmaz. Canonical, Open Graph, JSON-LD ve panel paylaşım linki özel domain varsa onu kullanır.
+- WhatsApp hatırlatma (`0008_whatsapp.sql`): `whatsapp_settings.mode` `off` (varsayılan) / `manual` / `auto`; satır yoksa `off`. Ayarı owner `/panel/ayarlar/whatsapp` sayfasından yazar, staff okur. Ayarlar `shops` tablosuna eklenmez (anonim rol `shops` okur).
+  - Elle: randevudaki "WhatsApp'tan hatırlat" serbest metni (`manual_template`, `{ad}` gibi alanlar) wa.me ile açar ve `opened` kaydı ekler; gönderildiği bilinemez.
+  - Otomatik: Vercel Cron → `/api/cron/whatsapp` (`CRON_SECRET`) → `claim_whatsapp_reminder()` → `WhatsAppProvider` (`lib/whatsapp/provider.ts`; şimdilik Cloud API) → `finish_whatsapp_reminder()`. Yalnızca Meta onaylı şablon adı ve değişken eşlemesi gönderilir, serbest metin gönderilmez. Ortam değişkenleri eksikse (`lib/whatsapp/config.ts`) otomatik mod seçilemez.
+  - Limit, saat aralığı, yeniden deneme ve çift mesaj kuralları veritabanı fonksiyonlarındadır. Yanıtı alınamayan gönderim (`unknown`) yeniden denenmez. Arıza `whatsapp_failures` tablosuna yazılır, panel elle hatırlatmaya yönlendirir.
+  - `whatsapp_messages` telefon içerir ve randevuyla birlikte silinir; `whatsapp_daily_usage` kişisel veri içermez.
 - Online rezervasyon hata kodları (`P0001` mesajı): `SHOP_NOT_FOUND`, `SHOP_INACTIVE`, `SERVICE_INVALID`, `INVALID_NAME`, `INVALID_PHONE`, `INVALID_TIME`, `TOO_LATE`, `OUT_OF_WINDOW`, `OUTSIDE_HOURS`, `DUPLICATE_PHONE`, `SLOT_TAKEN`. `TOO_LATE`, başlangıcın `now() + min_notice_minutes` öncesinde olmasıdır. `OUT_OF_WINDOW`, dükkân saat diliminde bugünden itibaren `booking_window_days` takvim gününün dışıdır.
 

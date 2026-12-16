@@ -10,6 +10,7 @@ import {
   getManualSlots,
   updateAppointmentStatus,
 } from "@/app/panel/actions";
+import { recordManualReminder } from "@/app/panel/whatsapp-actions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -38,6 +39,7 @@ import { formatTrMobile, toTelHref, toWhatsAppHref } from "@/lib/phone";
 import type { PanelAppointment, PanelClosure, PanelService } from "@/lib/panel-data";
 import { isAppointmentEnded } from "@/lib/retention";
 import { cn } from "@/lib/utils";
+import type { AppointmentReminder, WhatsAppDay } from "@/lib/whatsapp/panel-data";
 
 type Props = {
   day: string;
@@ -45,6 +47,7 @@ type Props = {
   appointments: PanelAppointment[];
   closures: PanelClosure[];
   activeCount: number;
+  whatsApp: WhatsAppDay;
   services: PanelService[];
 };
 
@@ -92,6 +95,18 @@ export function AppointmentsBoard(props: Props) {
     });
   }
 
+  /** wa.me bağlantısı yeni sekmede açılır; bu yalnızca kaydı tutar. */
+  function recordReminder(id: string) {
+    startTransition(async () => {
+      const result = await recordManualReminder(id).catch(() => null);
+      if (!result?.ok) {
+        toast.error(result?.message ?? "Hatırlatma kaydedilemedi.");
+        return;
+      }
+      router.refresh();
+    });
+  }
+
   function setStatus(
     id: string,
     status: "confirmed" | "completed" | "no_show" | "cancelled",
@@ -124,6 +139,12 @@ export function AppointmentsBoard(props: Props) {
 
       <p className="text-sm text-muted-foreground">{props.activeCount} randevu</p>
 
+      {props.whatsApp.warning ? (
+        <p role="status" className="site-alert rounded-xl border border-current p-3 text-sm">
+          {props.whatsApp.warning}
+        </p>
+      ) : null}
+
       <div className="flex flex-col gap-3">
         {timeline.length === 0 && cancelled.length === 0 ? (
           <p className="text-sm text-muted-foreground">Bu gün için kayıt yok.</p>
@@ -143,6 +164,8 @@ export function AppointmentsBoard(props: Props) {
               pending={pending}
               highlighted={entry.item.id === highlightedId}
               canMarkPresence={hasStarted(entry.item.startsAt, now)}
+              reminder={props.whatsApp.reminders[entry.item.id]}
+              onRemind={() => recordReminder(entry.item.id)}
               onComplete={() => setStatus(entry.item.id, "completed")}
               onNoShow={() => setStatus(entry.item.id, "no_show")}
               onRestore={() => setStatus(entry.item.id, "confirmed")}
@@ -159,6 +182,7 @@ export function AppointmentsBoard(props: Props) {
             pending={pending}
             highlighted={false}
             canMarkPresence={hasStarted(appointment.startsAt, now)}
+            onRemind={() => recordReminder(appointment.id)}
             onComplete={() => setStatus(appointment.id, "completed")}
             onNoShow={() => setStatus(appointment.id, "no_show")}
             onRestore={() => setStatus(appointment.id, "confirmed")}
@@ -258,6 +282,8 @@ function AppointmentCard({
   pending,
   canMarkPresence,
   highlighted,
+  reminder,
+  onRemind,
   onComplete,
   onNoShow,
   onRestore,
@@ -269,6 +295,8 @@ function AppointmentCard({
   pending: boolean;
   canMarkPresence: boolean;
   highlighted: boolean;
+  reminder?: AppointmentReminder;
+  onRemind: () => void;
   onComplete: () => void;
   onNoShow: () => void;
   onRestore: () => void;
@@ -336,6 +364,23 @@ function AppointmentCard({
               </a>
             ) : null}
           </div>
+        ) : null}
+        {reminder?.href ? (
+          <a
+            href={reminder.href}
+            target="_blank"
+            rel="noreferrer"
+            data-slot="button"
+            className={cn(buttonVariants({ variant: "outline" }), "h-11")}
+            onClick={onRemind}
+          >
+            WhatsApp&apos;tan hatırlat
+          </a>
+        ) : null}
+        {reminder?.note ? (
+          <p className={cn("text-sm", reminder.failed ? "site-alert" : "text-muted-foreground")}>
+            {reminder.note}
+          </p>
         ) : null}
         {marked ? (
           <Button type="button" variant="outline" className="h-11 w-fit px-3 text-xs" disabled={pending} onClick={onRestore}>

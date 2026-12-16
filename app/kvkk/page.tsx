@@ -161,7 +161,17 @@ function KvkkDocument({
 
       <Section title="Amaç" themed={themed}>
         <p className="text-sm leading-6">
-          Randevunun oluşturulması ve çakışmanın önlenmesi.
+          Randevunun oluşturulması, çakışmanın önlenmesi ve randevunuzun size
+          hatırlatılması.
+        </p>
+      </Section>
+
+      <Section title="Aktarım" themed={themed}>
+        <p className="text-sm leading-6">
+          Dükkân, randevunuzu hatırlatmak için size WhatsApp üzerinden mesaj
+          gönderebilir. Bu durumda adınız, telefon numaranız ve randevu bilgileriniz
+          mesajın iletilmesi için WhatsApp hizmetinin sağlayıcısı Meta ile paylaşılır;
+          bu veriler yurt dışında işlenebilir.
         </p>
       </Section>
 

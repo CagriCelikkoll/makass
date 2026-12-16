@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -12,13 +13,14 @@ import {
 import { AccountForm } from "@/components/panel/account-form";
 import { RetentionForm } from "@/components/panel/retention-form";
 import { TimeSelect } from "@/components/time-select";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { WEEKDAY_NAMES, type WorkingDayInput } from "@/lib/panel";
 import type { PanelHours, PanelService } from "@/lib/panel-data";
 import type { PanelShop } from "@/lib/panel-auth";
+import { cn } from "@/lib/utils";
 
 function clock(value: string | null | undefined) {
   if (!value) return "";
@@ -55,6 +57,19 @@ export function SettingsForms({
       <HoursForm initial={hoursFrom(hours)} />
       <ServicesForm initial={services} />
       <RulesForm shop={shop} />
+      <section className="flex flex-col gap-3">
+        <h2 className="panel-eyebrow">WhatsApp hatırlatma</h2>
+        <p className="text-sm text-muted-foreground">
+          Müşterilere randevularını elle ya da otomatik hatırlatın.
+        </p>
+        <Link
+          href="/panel/ayarlar/whatsapp"
+          data-slot="button"
+          className={cn(buttonVariants({ variant: "outline" }), "h-12")}
+        >
+          WhatsApp ayarları
+        </Link>
+      </section>
       <RetentionForm initial={shop.retention_days} />
       <AccountForm />
     </div>
