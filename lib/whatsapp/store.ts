@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createServiceClient } from "@/lib/supabase/service";
+import { cronEarlyMinutes } from "@/lib/whatsapp/schedule";
 import type { ClaimedReminder, ReminderStore } from "@/lib/whatsapp/runner";
 
 export function createReminderStore(): ReminderStore {
@@ -8,7 +9,9 @@ export function createReminderStore(): ReminderStore {
 
   return {
     async claim() {
-      const { data, error } = await supabase.rpc("claim_whatsapp_reminder");
+      const { data, error } = await supabase.rpc("claim_whatsapp_reminder", {
+        p_early_minutes: cronEarlyMinutes(),
+      });
       if (error) throw error;
       return (data as ClaimedReminder[] | null)?.[0] ?? null;
     },

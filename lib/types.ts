@@ -95,7 +95,7 @@ export type WhatsAppSettings = {
   daily_limit: number;
   send_from: string;
   send_until: string;
-  remind_before_hours: number;
+  remind_before_minutes: number;
   /** Elle hatırlatmanın (wa.me) serbest metni. */
   manual_template: string;
   /** Otomatik hatırlatmanın Meta onaylı şablonu. */

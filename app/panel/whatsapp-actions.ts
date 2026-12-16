@@ -14,10 +14,16 @@ import {
   type MessageField,
 } from "@/lib/whatsapp/message";
 import type { WhatsAppSettingsForm } from "@/lib/whatsapp/panel-data";
-import { dailyRunWindow, REMIND_BEFORE_OPTIONS, scheduleProblem } from "@/lib/whatsapp/schedule";
+import {
+  dailyRunWindow,
+  REMIND_BEFORE_MAX,
+  REMIND_BEFORE_MIN,
+  scheduleProblem,
+} from "@/lib/whatsapp/schedule";
 
 const GENERIC = "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 const LIMIT = "Günlük limit 1 ile 200 arasında olmalı.";
+const REMIND_BEFORE = "Hatırlatma zamanı randevudan 30 dakika ile 3 gün önce arasında olmalı.";
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Saat seçin.");
 
 const settingsSchema = z.object({
@@ -25,12 +31,11 @@ const settingsSchema = z.object({
   dailyLimit: z.number(LIMIT).int(LIMIT).min(1, LIMIT).max(200, LIMIT),
   sendFrom: clock,
   sendUntil: clock,
-  remindBeforeHours: z
-    .number()
-    .refine(
-      (value) => (REMIND_BEFORE_OPTIONS as readonly number[]).includes(value),
-      "Hatırlatma süresini seçin.",
-    ),
+  remindBeforeMinutes: z
+    .number(REMIND_BEFORE)
+    .int(REMIND_BEFORE)
+    .min(REMIND_BEFORE_MIN, REMIND_BEFORE)
+    .max(REMIND_BEFORE_MAX, REMIND_BEFORE),
   manualTemplate: z.string().trim(),
   templateName: z.string().trim(),
   templateLanguage: z.string().trim(),
@@ -79,7 +84,7 @@ export async function updateWhatsAppSettings(input: WhatsAppSettingsForm) {
     daily_limit: data.dailyLimit,
     send_from: data.sendFrom,
     send_until: data.sendUntil,
-    remind_before_hours: data.remindBeforeHours,
+    remind_before_minutes: data.remindBeforeMinutes,
     manual_template: data.manualTemplate,
     template_name: data.templateName || null,
     template_language: data.templateLanguage,
@@ -87,8 +92,8 @@ export async function updateWhatsAppSettings(input: WhatsAppSettingsForm) {
   });
   if (error) return { ok: false as const, message: GENERIC };
 
-  revalidatePath("/panel");
-  revalidatePath("/panel/ayarlar/whatsapp");
+  // Menüdeki WhatsApp sekmesi de moda bağlıdır.
+  revalidatePath("/panel", "layout");
   return { ok: true as const };
 }
 
@@ -118,5 +123,6 @@ export async function recordManualReminder(appointmentId: string) {
   if (error) return { ok: false as const, message: "Hatırlatma kaydedilemedi." };
 
   revalidatePath("/panel");
+  revalidatePath("/panel/whatsapp");
   return { ok: true as const };
 }

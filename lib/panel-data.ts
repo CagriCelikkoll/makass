@@ -46,7 +46,7 @@ export type PanelHours = {
   break_end: string | null;
 };
 
-function bounds(day: string, timeZone: string) {
+export function dayBounds(day: string, timeZone: string) {
   return {
     from: fromZonedTime(`${day}T00:00:00`, timeZone),
     to: fromZonedTime(`${addCalendarDays(day, 1)}T00:00:00`, timeZone),
@@ -64,7 +64,7 @@ export function panelDayHeading(day: string, today: string, timeZone: string) {
   );
 }
 
-function serviceName(value: unknown): string | null {
+export function serviceName(value: unknown): string | null {
   if (!value) return null;
   if (Array.isArray(value)) {
     const first = value[0] as { name?: string } | undefined;
@@ -85,7 +85,7 @@ export async function loadPanelDay(requestedDay: string | undefined) {
   const today = shopToday(new Date(), access.shop.timezone);
   const day =
     requestedDay && isCalendarDay(requestedDay) ? requestedDay : today;
-  const { from, to } = bounds(day, access.shop.timezone);
+  const { from, to } = dayBounds(day, access.shop.timezone);
 
   const [appointmentsResult, closuresResult] = await Promise.all([
     access.supabase

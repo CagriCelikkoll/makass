@@ -116,9 +116,13 @@ Bir dükkân kendi alan adıyla açılabilir (ör. `haltinmakas.com` → `altinm
 
 ## WhatsApp hatırlatma
 
-Owner, panel → Ayarlar → WhatsApp ayarları sayfasından modu seçer: kapalı (varsayılan), sadece elle, otomatik. Önce `0008_whatsapp.sql` SQL Editor'de çalıştırılmalıdır.
+Owner, panel → Ayarlar → WhatsApp ayarları sayfasından modu seçer: kapalı (varsayılan), sadece elle, otomatik. Önce `0008_whatsapp.sql`, sonra `0009_whatsapp_minutes.sql` SQL Editor'de çalıştırılmalıdır.
 
 **Elle:** Gelecekteki onaylı randevularda "WhatsApp'tan hatırlat" butonu çıkar. Dükkânın kendi WhatsApp'ını hazır mesajla açar ve kaydı tutar. Ek kurulum gerekmez.
+
+**Hatırlatma zamanı:** 30 dakika, 1 saat, 2 saat, 1 gün ya da özel (30 dakika – 3 gün). Gönderim saatlerinin dışına düşen otomatik mesaj aralık açılınca gider; randevuya 15 dakikadan az kaldıysa gitmez, elle hatırlatılır.
+
+**Bugünün WhatsApp listesi** (`/panel/whatsapp`, owner ve staff): günün randevuları, hatırlatma zamanı ve durumu (bekliyor, gönderildi, hata, elle hatırlatıldı, gönderilmeyecek). Liste ayrı saklanmaz, randevulardan hesaplanır; 30 saniyede bir yenilenir ve gece yarısı yeni güne geçer. WhatsApp kapalıyken menüde görünmez.
 
 **Otomatik:** WhatsApp Business Cloud API kullanır. Bütün dükkânların mesajları ortam değişkenlerindeki tek numaradan gider; şablonda dükkân adını kullanın.
 
@@ -135,7 +139,7 @@ Owner, panel → Ayarlar → WhatsApp ayarları sayfasından modu seçer: kapal�
 
 4. Panelde otomatik modu seçin; şablon adını, dilini ve değişken eşlemesini girin.
 
-**Zamanlama:** `vercel.json` işi her gün 09:00 UTC'de (12:00 İstanbul) çalıştırır. Vercel Hobby günde birden fazla çalışmaya izin vermez (daha sık ifade deploy'u düşürür) ve işi o saat içinde herhangi bir dakikada başlatır. Pro planda `schedule` değerini `*/10 * * * *` yapın; panel 24 saatten kısa hatırlatma sürelerini kendiliğinden açar.
+**Zamanlama:** `vercel.json` işi her gün 09:00 UTC'de (12:00 İstanbul) çalıştırır. Vercel Hobby günde birden fazla çalışmaya izin vermez (daha sık ifade deploy'u düşürür) ve işi o saat içinde herhangi bir dakikada başlatır. Pro planda `schedule` değerini `*/10 * * * *` yapın; panel 1 günden kısa hatırlatma zamanlarını kendiliğinden açar. Günlük çalışmada iki çalışma arası 25 saate varabildiği için mesajlar ayardaki zamandan en fazla 75 dakika erken gidebilir; böylece arada randevu kaçmaz.
 
 Bir çalışma en fazla 4 dakika sürer ve mesajlar arasında 1–3 saniye bekler; yani günlük çalışmada bütün dükkânlar için toplam 80–100 mesaj gidebilir. Daha fazlası için Pro zamanlaması gerekir.
 

@@ -19,7 +19,19 @@ import {
   type TemplateVariable,
 } from "@/lib/whatsapp/message";
 import type { WhatsAppSettingsForm } from "@/lib/whatsapp/panel-data";
-import { REMIND_BEFORE_OPTIONS } from "@/lib/whatsapp/schedule";
+import {
+  REMIND_BEFORE_MAX,
+  REMIND_BEFORE_MIN,
+  REMIND_BEFORE_PRESETS,
+} from "@/lib/whatsapp/schedule";
+
+const CUSTOM_UNITS = [
+  { minutes: 1, label: "dakika önce" },
+  { minutes: 60, label: "saat önce" },
+] as const;
+
+const isPreset = (minutes: number) =>
+  REMIND_BEFORE_PRESETS.some((preset) => preset.minutes === minutes);
 
 const MODES = [
   {
@@ -57,6 +69,8 @@ export function WhatsAppForm({
   preview: MessageValues;
 }) {
   const [form, setForm] = useState(initial);
+  const [customTime, setCustomTime] = useState(!isPreset(initial.remindBeforeMinutes));
+  const [customUnit, setCustomUnit] = useState(initial.remindBeforeMinutes % 60 === 0 ? 60 : 1);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -171,6 +185,73 @@ export function WhatsAppForm({
             </div>
           </section>
 
+          {form.mode !== "off" ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="panel-eyebrow">Hatırlatma zamanı</h2>
+              <Label htmlFor="remind-before">Randevudan ne kadar önce</Label>
+              <select
+                id="remind-before"
+                value={customTime ? "custom" : form.remindBeforeMinutes}
+                onChange={(event) => {
+                  const custom = event.target.value === "custom";
+                  setCustomTime(custom);
+                  if (custom) setCustomUnit(form.remindBeforeMinutes % 60 === 0 ? 60 : 1);
+                  else update({ remindBeforeMinutes: Number(event.target.value) });
+                }}
+                className="h-12 rounded-lg border px-3"
+              >
+                {REMIND_BEFORE_PRESETS.map((preset) => (
+                  <option
+                    key={preset.minutes}
+                    value={preset.minutes}
+                    disabled={form.mode === "auto" && daily !== null && preset.minutes < 24 * 60}
+                  >
+                    {preset.label}
+                  </option>
+                ))}
+                <option value="custom">Özel</option>
+              </select>
+              {customTime ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    aria-label="Özel süre"
+                    type="number"
+                    step={1}
+                    min={Math.ceil(REMIND_BEFORE_MIN / customUnit)}
+                    max={REMIND_BEFORE_MAX / customUnit}
+                    required
+                    value={form.remindBeforeMinutes / customUnit || ""}
+                    onChange={(event) =>
+                      update({ remindBeforeMinutes: Number(event.target.value) * customUnit })
+                    }
+                    className="h-12 px-3"
+                  />
+                  <select
+                    aria-label="Özel sürenin birimi"
+                    value={customUnit}
+                    onChange={(event) => {
+                      const unit = Number(event.target.value);
+                      update({ remindBeforeMinutes: (form.remindBeforeMinutes / customUnit) * unit });
+                      setCustomUnit(unit);
+                    }}
+                    className="h-12 min-w-0 rounded-lg border px-3"
+                  >
+                    {CUSTOM_UNITS.map((unit) => (
+                      <option key={unit.minutes} value={unit.minutes}>
+                        {unit.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              <p className="text-sm text-muted-foreground">
+                {form.mode === "auto"
+                  ? "Bu zaman gönderim saatlerinin dışına düşerse mesaj aralık açılınca gider. Randevuya 15 dakikadan az kaldıysa gitmez; listeden elle hatırlatırsınız."
+                  : "Bugünün WhatsApp listesinde kimi ne zaman hatırlatacağınızı gösterir."}
+              </p>
+            </section>
+          ) : null}
+
           {form.mode === "auto" ? (
             <section className="flex flex-col gap-3">
               <h2 className="panel-eyebrow">Otomatik gönderim</h2>
@@ -179,21 +260,8 @@ export function WhatsAppForm({
                   Gönderim günde bir kez, {daily.from}–{daily.until} arasında başlar.
                 </p>
               ) : null}
-              <Label htmlFor="remind-before">Randevudan en fazla ne kadar önce</Label>
-              <select
-                id="remind-before"
-                value={form.remindBeforeHours}
-                onChange={(event) => update({ remindBeforeHours: Number(event.target.value) })}
-                className="h-12 rounded-lg border px-3"
-              >
-                {REMIND_BEFORE_OPTIONS.map((hours) => (
-                  <option key={hours} value={hours} disabled={daily !== null && hours < 24}>
-                    {hours} saat
-                  </option>
-                ))}
-              </select>
               <p className="text-sm text-muted-foreground">
-                Randevusuna bu süreden az kala randevu alan müşteriye otomatik mesaj gitmez.
+                Randevusunu hatırlatma zamanından sonra alan müşteriye otomatik mesaj gitmez.
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">

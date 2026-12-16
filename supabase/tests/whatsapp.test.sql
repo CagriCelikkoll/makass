@@ -35,6 +35,7 @@ do $$ begin
   begin perform 1 from public.whatsapp_settings; raise exception 'anon ayar okudu'; exception when insufficient_privilege then null; end;
   begin perform 1 from public.whatsapp_messages; raise exception 'anon kayıt okudu'; exception when insufficient_privilege then null; end;
   begin perform 1 from public.whatsapp_failures; raise exception 'anon durum okudu'; exception when insufficient_privilege then null; end;
+  begin perform 1 from public.whatsapp_daily_usage; raise exception 'anon sayaç okudu'; exception when insufficient_privilege then null; end;
   begin perform public.claim_whatsapp_reminder(); raise exception 'anon claim çağırdı'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
@@ -54,7 +55,7 @@ do $$ begin
   exception when insufficient_privilege then null; end;
   begin perform public.claim_whatsapp_reminder(); raise exception 'owner claim çağırdı'; exception when insufficient_privilege then null; end;
   begin perform public.finish_whatsapp_reminder(gen_random_uuid(), 'sent'); raise exception 'owner finish çağırdı'; exception when insufficient_privilege then null; end;
-  begin perform 1 from public.whatsapp_daily_usage; raise exception 'owner sayaç okudu'; exception when insufficient_privilege then null; end;
+  begin insert into public.whatsapp_daily_usage (shop_id, day) values ('10000000-0000-0000-0000-00000000000a', current_date); raise exception 'owner sayaç yazdı'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 
@@ -159,12 +160,44 @@ reset role;
 
 -- Elle hatırlatılan randevuya otomatik mesaj gitmez.
 do $$ begin
-  update public.whatsapp_settings set remind_before_hours = 48;
+  update public.whatsapp_settings set remind_before_minutes = 2880;
   update public.appointments set created_at = now() - interval '5 days';
   delete from public.appointments where first_name in ('Gec', 'Bir', 'Iki');
   assert not exists (select 1 from public.claim_whatsapp_reminder()), 'elle hatırlatılan (Uzak) atlanır';
   assert (select count(*) from public.whatsapp_messages) = 1, 'randevu silinince mesaj kaydı ve telefon da silinir';
   assert (select sent_count from public.whatsapp_daily_usage) = 2, 'günün sayacı korunur';
+end $$;
+
+-- Sayacı üye okur, başka dükkânın üyesi göremez.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false) \gset ignored_
+do $$ begin
+  assert (select sent_count from public.whatsapp_daily_usage) = 2, 'staff sayacı okur';
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false) \gset ignored_
+do $$ begin
+  assert (select count(*) from public.whatsapp_daily_usage) = 0, 'x: A sayacını göremez';
+end $$;
+reset role;
+
+-- Dakika bazlı zaman: süresi gelmeyen randevu alınmaz; p_early_minutes günlük cron'da erken alır.
+do $$
+declare r record;
+begin
+  begin
+    update public.whatsapp_settings set remind_before_minutes = 29;
+    raise exception '30 dakikadan kısa süre kabul edildi';
+  exception when check_violation then null; end;
+  update public.whatsapp_settings set remind_before_minutes = 30;
+  insert into public.appointments (shop_id, first_name, phone, starts_at, ends_at, source, status, created_at) values
+    ('10000000-0000-0000-0000-00000000000a', 'Dakika', '+905551110010', now() + interval '31 minutes', now() + interval '50 minutes', 'manual', 'confirmed', now() - interval '1 day');
+  assert not exists (select 1 from public.claim_whatsapp_reminder()), '31 dakika kala alınmaz';
+  select * into r from public.claim_whatsapp_reminder(5);
+  assert r.customer_name = 'Dakika', 'erken pay ile alınır';
+  delete from public.whatsapp_messages where id = r.message_id;
+  update public.appointments set starts_at = now() + interval '29 minutes' where first_name = 'Dakika';
+  select * into r from public.claim_whatsapp_reminder();
+  assert r.customer_name = 'Dakika', '29 dakika kala alınır';
 end $$;
 
 \echo WHATSAPP TESTLERI GECTI

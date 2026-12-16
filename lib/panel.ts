@@ -135,10 +135,14 @@ export function choosePanelShop<T extends { shop: { id: string } }>(
   );
 }
 
-/** Menü sekmeleri: staff ayarları görmez, şifresini Hesap sekmesinden değiştirir. */
-export function panelTabs(role: ShopRole) {
+/**
+ * Menü sekmeleri: staff ayarları görmez, şifresini Hesap sekmesinden değiştirir.
+ * WhatsApp listesi yalnızca hatırlatma açıkken görünür.
+ */
+export function panelTabs(role: ShopRole, whatsApp = false) {
   return [
     { href: "/panel", label: "Randevular" },
+    ...(whatsApp ? [{ href: "/panel/whatsapp", label: "WhatsApp" }] : []),
     { href: "/panel/kapat", label: "Saat Kapat" },
     role === "owner"
       ? { href: "/panel/ayarlar", label: "Ayarlar" }

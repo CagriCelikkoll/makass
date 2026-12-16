@@ -137,6 +137,11 @@ describe("panelTabs", () => {
     expect(hrefs).toContain("/panel/hesap");
     expect(panelTabs("owner").map((tab) => tab.href)).toContain("/panel/ayarlar");
   });
+
+  it("WhatsApp sekmesi yalnızca hatırlatma açıkken görünür", () => {
+    expect(panelTabs("staff").map((tab) => tab.href)).not.toContain("/panel/whatsapp");
+    expect(panelTabs("staff", true).map((tab) => tab.href)).toContain("/panel/whatsapp");
+  });
 });
 
 describe("validateNewPassword", () => {

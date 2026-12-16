@@ -20,6 +20,7 @@ export function PanelShell({
   role,
   shops,
   currentShopId,
+  whatsApp,
   children,
 }: {
   shopName: string | null;
@@ -30,6 +31,8 @@ export function PanelShell({
   role: ShopRole;
   shops: SwitcherShop[];
   currentShopId: string | null;
+  /** WhatsApp hatırlatması açık: menüde günün listesi görünür. */
+  whatsApp: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -62,7 +65,12 @@ export function PanelShell({
           <ShopMark name={shopName ?? "M"} markUrl={markUrl} />
           <p className="font-medium">{shopName ?? "Panel"}</p>
         </div>
-        <PanelNav pathname={pathname} role={role} className="flex flex-col gap-1" />
+        <PanelNav
+          pathname={pathname}
+          role={role}
+          whatsApp={whatsApp}
+          className="flex flex-col gap-1"
+        />
       </aside>
       <div className="flex min-h-dvh flex-col">
         <header
@@ -110,10 +118,13 @@ export function PanelShell({
         </header>
         <div className="flex-1 px-4 py-4 pb-24 md:pb-6">{children}</div>
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t md:hidden"
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-30 grid border-t md:hidden",
+            whatsApp ? "grid-cols-4" : "grid-cols-3",
+          )}
           style={{ background: "var(--site-bg)", borderColor: "var(--site-border)" }}
         >
-          <PanelNav pathname={pathname} role={role} className="contents" />
+          <PanelNav pathname={pathname} role={role} whatsApp={whatsApp} className="contents" />
         </nav>
       </div>
     </div>
@@ -123,15 +134,17 @@ export function PanelShell({
 function PanelNav({
   pathname,
   role,
+  whatsApp,
   className,
 }: {
   pathname: string;
   role: ShopRole;
+  whatsApp: boolean;
   className?: string;
 }) {
   return (
     <div className={className}>
-      {panelTabs(role).map((tab) => {
+      {panelTabs(role, whatsApp).map((tab) => {
         const active =
           tab.href === "/panel"
             ? pathname === "/panel"

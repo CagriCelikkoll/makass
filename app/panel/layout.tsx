@@ -30,8 +30,9 @@ async function PanelFrame({ children }: { children: ReactNode }) {
   let theme: SiteTheme = { ...DEFAULT_THEME };
   let markUrl: string | undefined;
   let shareUrl: string | null = null;
+  let whatsApp = false;
   if (access.ok) {
-    const [{ data }, domainResult] = await Promise.all([
+    const [{ data }, domainResult, whatsAppResult] = await Promise.all([
       access.supabase
         .from("shop_sites")
         .select("theme, content")
@@ -43,9 +44,16 @@ async function PanelFrame({ children }: { children: ReactNode }) {
         .select("custom_domain")
         .eq("id", access.shop.id)
         .maybeSingle(),
+      // 0008 çalışmadıysa tablo yoktur; sekme görünmez.
+      access.supabase
+        .from("whatsapp_settings")
+        .select("mode")
+        .eq("shop_id", access.shop.id)
+        .maybeSingle(),
     ]);
     theme = parseTheme(data?.theme);
     markUrl = parseSiteContent(data?.content).brand?.markUrl;
+    whatsApp = (whatsAppResult.data?.mode ?? "off") !== "off";
     const customDomain = domainResult.error
       ? null
       : ((domainResult.data as { custom_domain: string | null } | null)?.custom_domain ?? null);
@@ -71,6 +79,7 @@ async function PanelFrame({ children }: { children: ReactNode }) {
             : []
         }
         currentShopId={access.ok ? access.shop.id : null}
+        whatsApp={whatsApp}
       >
         {access.ok ? (
           children
