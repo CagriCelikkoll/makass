@@ -214,6 +214,7 @@ function ServicesForm({ initial }: { initial: PanelService[] }) {
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
+        const keys = rows.map((row) => row.key);
         startTransition(async () => {
           const result = await saveServices(
             rows.map((row, index) => ({
@@ -225,6 +226,12 @@ function ServicesForm({ initial }: { initial: PanelService[] }) {
               sort_order: index,
             })),
           );
+          const ids = "ids" in result ? result.ids : undefined;
+          if (ids) {
+            setRows((current) =>
+              current.map((row) => ({ ...row, id: row.id || ids[keys.indexOf(row.key)] || "" })),
+            );
+          }
           if (!result.ok) toast.error(result.message);
           else toast.success("Hizmetler kaydedildi.");
         });

@@ -19,7 +19,6 @@ export default async function PanelPage({
   return (
     <AppointmentsBoard
       day={day.day}
-      today={day.today}
       heading={day.heading}
       appointments={day.appointments}
       closures={day.closures}

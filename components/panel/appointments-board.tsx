@@ -41,7 +41,6 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   day: string;
-  today: string;
   heading: string;
   appointments: PanelAppointment[];
   closures: PanelClosure[];
@@ -77,7 +76,6 @@ export function AppointmentsBoard(props: Props) {
     router.push(`/panel?gun=${day}`);
   }
 
-  const canMarkPresence = props.day <= props.today;
   const highlightedId = highlightAppointment(props.appointments);
   const now = new Date();
 
@@ -144,7 +142,7 @@ export function AppointmentsBoard(props: Props) {
               appointment={entry.item}
               pending={pending}
               highlighted={entry.item.id === highlightedId}
-              canMarkPresence={canMarkPresence}
+              canMarkPresence={hasStarted(entry.item.startsAt, now)}
               onComplete={() => setStatus(entry.item.id, "completed")}
               onNoShow={() => setStatus(entry.item.id, "no_show")}
               onRestore={() => setStatus(entry.item.id, "confirmed")}
@@ -160,7 +158,7 @@ export function AppointmentsBoard(props: Props) {
             appointment={appointment}
             pending={pending}
             highlighted={false}
-            canMarkPresence={canMarkPresence}
+            canMarkPresence={hasStarted(appointment.startsAt, now)}
             onComplete={() => setStatus(appointment.id, "completed")}
             onNoShow={() => setStatus(appointment.id, "no_show")}
             onRestore={() => setStatus(appointment.id, "confirmed")}
@@ -233,6 +231,11 @@ export function AppointmentsBoard(props: Props) {
       />
     </div>
   );
+}
+
+/** "Geldi / Gelmedi" yalnızca randevu saati gelince işaretlenir. */
+function hasStarted(startsAt: string, now: Date) {
+  return Date.parse(startsAt) <= now.getTime();
 }
 
 function highlightAppointment(appointments: PanelAppointment[]) {
@@ -328,7 +331,7 @@ function AppointmentCard({
               </a>
             ) : null}
             {whatsApp ? (
-              <a href={whatsApp} className="underline underline-offset-4" style={{ color: "var(--site-brand-soft)" }}>
+              <a href={whatsApp} target="_blank" rel="noreferrer" className="underline underline-offset-4" style={{ color: "var(--site-brand-soft)" }}>
                 WhatsApp
               </a>
             ) : null}
@@ -385,7 +388,10 @@ function ManualDialog({
 }) {
   const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
   const [date, setDate] = useState(initialDate);
-  const [slots, setSlots] = useState<{ startsAt: string; label: string }[]>([]);
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    slots: { startsAt: string; label: string }[];
+  }>({ key: "", slots: [] });
   const [startsAt, setStartsAt] = useState("");
   const [outside, setOutside] = useState(false);
   const [time, setTime] = useState("20:30");
@@ -406,21 +412,29 @@ function ManualDialog({
     }
   }
 
+  // Seçili gün ve hizmetin saatleri henüz gelmediyse liste boş değil, yükleniyordur.
+  const slotsKey = `${date}|${serviceId}`;
+  const slotsLoading = serviceId !== "" && loaded.key !== slotsKey;
+  const slots = slotsLoading ? [] : loaded.slots;
+
   useEffect(() => {
     if (!open || !serviceId || !date || outside) return;
     let cancelled = false;
-    getManualSlots(date, serviceId).then((result) => {
-      if (cancelled) return;
-      if (!result.ok) {
-        setSlots([]);
-        setError(result.message);
-        return;
-      }
-      setSlots(result.slots);
-      setStartsAt((current) =>
-        result.slots.some((slot) => slot.startsAt === current) ? current : "",
-      );
-    });
+    const key = `${date}|${serviceId}`;
+    getManualSlots(date, serviceId)
+      .catch(() => ({ ok: false as const, message: "Saatler yüklenemedi. Lütfen tekrar deneyin." }))
+      .then((result) => {
+        if (cancelled) return;
+        if (!result.ok) {
+          setLoaded({ key, slots: [] });
+          setError(result.message);
+          return;
+        }
+        setLoaded({ key, slots: result.slots });
+        setStartsAt((current) =>
+          result.slots.some((slot) => slot.startsAt === current) ? current : "",
+        );
+      });
     return () => {
       cancelled = true;
     };
@@ -489,7 +503,9 @@ function ManualDialog({
             />
           ) : (
             <div className="grid grid-cols-3 gap-2">
-              {slots.length === 0 ? (
+              {slotsLoading ? (
+                <p className="col-span-3 text-sm text-muted-foreground">Yükleniyor…</p>
+              ) : slots.length === 0 ? (
                 <p className="col-span-3 text-sm text-muted-foreground">
                   Bu gün için boş saat kalmadı.
                 </p>

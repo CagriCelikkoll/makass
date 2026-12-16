@@ -89,6 +89,8 @@ export function PanelShell({
                 </button>
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(`Randevu almak için: ${bookingUrl}`)}`}
+                  target="_blank"
+                  rel="noreferrer"
                   className="site-btn site-btn-secondary h-11 px-3"
                 >
                   Paylaş

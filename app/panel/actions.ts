@@ -500,7 +500,9 @@ export async function saveServices(
     }
   }
 
-  for (const service of parsed.data) {
+  // Yeni satırların id'si istemciye döner; yoksa ikinci "Kaydet" aynı hizmeti yeniden ekler.
+  const ids = parsed.data.map((service) => service.id);
+  for (const [index, service] of parsed.data.entries()) {
     const payload = {
       name: service.name,
       duration_minutes: service.duration_minutes,
@@ -515,18 +517,20 @@ export async function saveServices(
         .update(payload)
         .eq("id", service.id)
         .eq("shop_id", access.shop.id);
-      if (error) return { ok: false as const, message: GENERIC };
+      if (error) return { ok: false as const, message: GENERIC, ids };
     } else {
-      const { error } = await access.supabase.from("services").insert({
-        ...payload,
-        shop_id: access.shop.id,
-      });
-      if (error) return { ok: false as const, message: GENERIC };
+      const { data: created, error } = await access.supabase
+        .from("services")
+        .insert({ ...payload, shop_id: access.shop.id })
+        .select("id")
+        .single();
+      if (error) return { ok: false as const, message: GENERIC, ids };
+      ids[index] = created.id;
     }
   }
 
   refreshPanel();
-  return { ok: true as const };
+  return { ok: true as const, ids };
 }
 
 const rulesSchema = z.object({
