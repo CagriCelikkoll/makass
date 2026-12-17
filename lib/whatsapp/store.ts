@@ -4,8 +4,19 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { cronEarlyMinutes } from "@/lib/whatsapp/schedule";
 import type { ClaimedReminder, ReminderStore } from "@/lib/whatsapp/runner";
 
+/** Cloud API'nin (Vercel Cron) kayıtları; Baileys kullanan dükkânlara dokunmaz. */
 export function createReminderStore(): ReminderStore {
   const supabase = createServiceClient();
+
+  async function cloudShopIds() {
+    const { data, error } = await supabase
+      .from("whatsapp_settings")
+      .select("shop_id")
+      .eq("mode", "auto")
+      .eq("provider", "cloud");
+    if (error) throw error;
+    return data.map((row) => row.shop_id as string);
+  }
 
   return {
     async claim() {
@@ -29,15 +40,7 @@ export function createReminderStore(): ReminderStore {
     },
 
     async reportFailure(shopId, failure) {
-      let shopIds = shopId ? [shopId] : [];
-      if (!shopId) {
-        const { data, error } = await supabase
-          .from("whatsapp_settings")
-          .select("shop_id")
-          .eq("mode", "auto");
-        if (error) throw error;
-        shopIds = data.map((row) => row.shop_id as string);
-      }
+      const shopIds = shopId ? [shopId] : await cloudShopIds();
       const { error } = await supabase.from("whatsapp_failures").upsert(
         shopIds.map((id) => ({
           shop_id: id,
@@ -51,12 +54,15 @@ export function createReminderStore(): ReminderStore {
     },
 
     async clearFailures(shopId) {
-      // Başarılı gönderim hesabın çalıştığını gösterir: hesap arızası bütün dükkânlarda kapanır.
-      const { error } = await supabase
+      const own = await supabase.from("whatsapp_failures").delete().eq("shop_id", shopId);
+      if (own.error) throw own.error;
+      // Başarılı gönderim ortak hesabın çalıştığını gösterir: hesap arızası öteki dükkânlarda da kapanır.
+      const shared = await supabase
         .from("whatsapp_failures")
         .delete()
-        .or(`shop_id.eq.${shopId},kind.in.(account,rate)`);
-      if (error) throw error;
+        .in("shop_id", await cloudShopIds())
+        .in("kind", ["account", "rate"]);
+      if (shared.error) throw shared.error;
     },
   };
 }

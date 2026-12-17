@@ -171,7 +171,9 @@ function KvkkDocument({
           Dükkân, randevunuzu hatırlatmak için size WhatsApp üzerinden mesaj
           gönderebilir. Bu durumda adınız, telefon numaranız ve randevu bilgileriniz
           mesajın iletilmesi için WhatsApp hizmetinin sağlayıcısı Meta ile paylaşılır;
-          bu veriler yurt dışında işlenebilir.
+          bu veriler yurt dışında işlenebilir. Mesaj dükkânın kendi WhatsApp
+          hesabından da gidebilir; bu durumda mesaj metni, randevunuz silinene kadar
+          sistemde saklanır.
         </p>
       </Section>
 

@@ -89,16 +89,20 @@ export type BusyRange = {
 
 export type WhatsAppMode = "off" | "manual" | "auto";
 
+/** Otomatik gönderimin yolu: baileys = dükkânın kendi numarası (worker/), cloud = WhatsApp Business Cloud API. */
+export type WhatsAppProviderName = "baileys" | "cloud";
+
 export type WhatsAppSettings = {
   shop_id: string;
   mode: WhatsAppMode;
+  provider: WhatsAppProviderName;
   daily_limit: number;
   send_from: string;
   send_until: string;
   remind_before_minutes: number;
-  /** Elle hatırlatmanın (wa.me) serbest metni. */
+  /** Elle hatırlatmanın (wa.me) ve Baileys'in serbest metni. */
   manual_template: string;
-  /** Otomatik hatırlatmanın Meta onaylı şablonu. */
+  /** Cloud API'nin Meta onaylı şablonu. */
   template_name: string | null;
   template_language: string;
   template_variables: unknown;

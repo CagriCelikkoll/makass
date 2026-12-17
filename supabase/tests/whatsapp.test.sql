@@ -1,4 +1,4 @@
--- WhatsApp hatırlatma: yetkiler, sıradaki randevunun seçimi, limit, yeniden deneme. Çalıştırma: scripts/test-db.sh
+-- WhatsApp hatırlatma (Cloud API): yetkiler, sıradaki randevunun seçimi, limit, yeniden deneme. Çalıştırma: scripts/test-db.sh
 \set ON_ERROR_STOP on
 \set QUIET on
 set search_path = public, extensions;
@@ -45,10 +45,10 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false) \gset ignored_
 do $$ begin
   begin
-    insert into public.whatsapp_settings (shop_id, mode, manual_template) values ('10000000-0000-0000-0000-00000000000a', 'auto', 'x');
+    insert into public.whatsapp_settings (shop_id, provider, mode, manual_template) values ('10000000-0000-0000-0000-00000000000a', 'cloud', 'auto', 'x');
     raise exception 'şablonsuz otomatik mod kabul edildi';
   exception when check_violation then null; end;
-  insert into public.whatsapp_settings (shop_id, mode, manual_template) values ('10000000-0000-0000-0000-00000000000a', 'manual', 'Merhaba {ad}');
+  insert into public.whatsapp_settings (shop_id, provider, mode, manual_template) values ('10000000-0000-0000-0000-00000000000a', 'cloud', 'manual', 'Merhaba {ad}');
   begin
     insert into public.whatsapp_settings (shop_id, manual_template) values ('10000000-0000-0000-0000-00000000000b', 'x');
     raise exception 'owner başka dükkâna ayar yazdı';

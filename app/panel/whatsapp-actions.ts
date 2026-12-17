@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { requirePanelShop, requireShopOwner } from "@/lib/panel-auth";
 import { whatsAppConfig } from "@/lib/whatsapp/config";
+import { BAILEYS_DAILY_MAX, CLOUD_DAILY_MAX } from "@/lib/whatsapp/connection";
 import {
   isMessageField,
   isTemplateLanguage,
@@ -13,7 +14,7 @@ import {
   validateTemplateVariables,
   type MessageField,
 } from "@/lib/whatsapp/message";
-import type { WhatsAppSettingsForm } from "@/lib/whatsapp/panel-data";
+import { loadConnection, type WhatsAppSettingsForm } from "@/lib/whatsapp/panel-data";
 import {
   dailyRunWindow,
   REMIND_BEFORE_MAX,
@@ -22,13 +23,14 @@ import {
 } from "@/lib/whatsapp/schedule";
 
 const GENERIC = "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
-const LIMIT = "Günlük limit 1 ile 200 arasında olmalı.";
+const LIMIT = `Günlük limit 1 ile ${CLOUD_DAILY_MAX} arasında olmalı.`;
 const REMIND_BEFORE = "Hatırlatma zamanı randevudan 30 dakika ile 3 gün önce arasında olmalı.";
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Saat seçin.");
 
 const settingsSchema = z.object({
   mode: z.enum(["off", "manual", "auto"]),
-  dailyLimit: z.number(LIMIT).int(LIMIT).min(1, LIMIT).max(200, LIMIT),
+  provider: z.enum(["baileys", "cloud"]),
+  dailyLimit: z.number(LIMIT).int(LIMIT).min(1, LIMIT).max(CLOUD_DAILY_MAX, LIMIT),
   sendFrom: clock,
   sendUntil: clock,
   remindBeforeMinutes: z
@@ -49,7 +51,7 @@ const settingsSchema = z.object({
     .max(20, "En fazla 20 değişken eklenebilir."),
 });
 
-/** WhatsApp ayarları (yalnızca owner). Otomatik mod, sunucuda API bilgileri yoksa kabul edilmez. */
+/** WhatsApp ayarları (yalnızca owner). Otomatik mod, numara bağlı değilse (Baileys) ya da API bilgileri yoksa (Cloud API) açılamaz. */
 export async function updateWhatsAppSettings(input: WhatsAppSettingsForm) {
   const access = await requireShopOwner();
   const parsed = settingsSchema.safeParse(input);
@@ -62,25 +64,45 @@ export async function updateWhatsAppSettings(input: WhatsAppSettingsForm) {
 
   const data = parsed.data;
   const auto = data.mode === "auto";
-  if (auto && !whatsAppConfig()) {
+  const cloud = data.provider === "cloud";
+  if (auto && cloud && !whatsAppConfig()) {
     return {
       ok: false as const,
       message: "Sunucuda WhatsApp API bilgileri eksik; otomatik mod seçilemez.",
     };
   }
 
+  if (auto && !cloud && (await loadConnection(access)).state !== "connected") {
+    // Bağlantı sonradan koptuysa öteki ayarlar yine kaydedilebilir.
+    const { data: current } = await access.supabase
+      .from("whatsapp_settings")
+      .select("mode, provider")
+      .eq("shop_id", access.shop.id)
+      .maybeSingle();
+    if (current?.mode !== "auto" || current.provider !== "baileys") {
+      return {
+        ok: false as const,
+        message: "Otomatik modu açmak için önce WhatsApp numaranızı bağlayın.",
+      };
+    }
+  }
+
   const problem =
+    (!cloud && data.dailyLimit > BAILEYS_DAILY_MAX
+      ? `Kendi numaranızla günde en fazla ${BAILEYS_DAILY_MAX} mesaj gönderilebilir.`
+      : null) ??
     validateManualTemplate(data.manualTemplate) ??
     (data.sendUntil <= data.sendFrom ? "Gönderim bitişi başlangıçtan sonra olmalı." : null) ??
-    (auto || data.templateName ? validateTemplateName(data.templateName) : null) ??
+    ((auto && cloud) || data.templateName ? validateTemplateName(data.templateName) : null) ??
     (isTemplateLanguage(data.templateLanguage) ? null : "Şablon dili tr ya da en_US biçiminde olmalı.") ??
     validateTemplateVariables(data.templateVariables) ??
-    (auto ? scheduleProblem(data, dailyRunWindow(access.shop.timezone, new Date())) : null);
+    (auto && cloud ? scheduleProblem(data, dailyRunWindow(access.shop.timezone, new Date())) : null);
   if (problem) return { ok: false as const, message: problem };
 
   const { error } = await access.supabase.from("whatsapp_settings").upsert({
     shop_id: access.shop.id,
     mode: data.mode,
+    provider: data.provider,
     daily_limit: data.dailyLimit,
     send_from: data.sendFrom,
     send_until: data.sendUntil,
@@ -93,6 +115,37 @@ export async function updateWhatsAppSettings(input: WhatsAppSettingsForm) {
   if (error) return { ok: false as const, message: GENERIC };
 
   // Menüdeki WhatsApp sekmesi de moda bağlıdır.
+  revalidatePath("/panel", "layout");
+  return { ok: true as const };
+}
+
+/** Bağlantı kartı bunu yoklar. QR yalnızca owner'a döner; RLS de aynı kuralı uygular. */
+export async function getWhatsAppConnection() {
+  const access = await requireShopOwner();
+  if (!access) return null;
+  const [view, pairing] = await Promise.all([
+    loadConnection(access),
+    access.supabase
+      .from("whatsapp_pairing")
+      .select("qr")
+      .eq("shop_id", access.shop.id)
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle(),
+  ]);
+  return { ...view, qr: view.state === "pairing" ? (pairing.data?.qr ?? null) : null };
+}
+
+/** Owner numarayı bağlamayı ya da kaldırmayı ister; işi worker/ yapar. */
+export async function requestWhatsAppConnection(desired: "connected" | "removed") {
+  const access = await requireShopOwner();
+  if (!access || (desired !== "connected" && desired !== "removed")) {
+    return { ok: false as const, message: GENERIC };
+  }
+  const { error } = await access.supabase.rpc("request_whatsapp_connection", {
+    p_shop_id: access.shop.id,
+    p_desired: desired,
+  });
+  if (error) return { ok: false as const, message: GENERIC };
   revalidatePath("/panel", "layout");
   return { ok: true as const };
 }

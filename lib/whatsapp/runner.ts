@@ -1,7 +1,7 @@
 import { messageValues, parseTemplateVariables } from "@/lib/whatsapp/message";
-import type { SendResult, WhatsAppProvider } from "@/lib/whatsapp/provider";
+import type { SendResult, TemplateProvider } from "@/lib/whatsapp/provider";
 
-/** claim_whatsapp_reminder() satırı. */
+/** claim_whatsapp_reminder() satırının Cloud API'nin kullandığı alanları. */
 export type ClaimedReminder = {
   message_id: string;
   claimed_shop_id: string;
@@ -25,7 +25,7 @@ export type ShopFailure = {
 export interface ReminderStore {
   claim(): Promise<ClaimedReminder | null>;
   finish(messageId: string, result: SendResult): Promise<void>;
-  /** Tek dükkânın (şablon hatası) ya da shopId null ise otomatik moddaki bütün dükkânların arızası. */
+  /** Tek dükkânın (şablon hatası) ya da shopId null ise Cloud API kullanan bütün dükkânların arızası. */
   reportFailure(shopId: string | null, failure: ShopFailure): Promise<void>;
   clearFailures(shopId: string): Promise<void>;
 }
@@ -53,7 +53,7 @@ export async function runReminders({
   now = Date.now,
 }: {
   store: ReminderStore;
-  provider: WhatsAppProvider;
+  provider: TemplateProvider;
   budgetMs: number;
   sleep?: (ms: number) => Promise<void>;
   random?: () => number;
@@ -73,7 +73,7 @@ export async function runReminders({
     const reminder = await store.claim();
     if (!reminder) return summary;
 
-    const result = await provider.sendTemplate({
+    const result = await provider.send({
       to: reminder.to_phone,
       templateName: reminder.meta_template_name,
       language: reminder.meta_template_language,

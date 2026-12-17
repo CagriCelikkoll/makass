@@ -116,7 +116,7 @@ Bir dükkân kendi alan adıyla açılabilir (ör. `haltinmakas.com` → `altinm
 
 ## WhatsApp hatırlatma
 
-Owner, panel → Ayarlar → WhatsApp ayarları sayfasından modu seçer: kapalı (varsayılan), sadece elle, otomatik. Önce `0008_whatsapp.sql`, sonra `0009_whatsapp_minutes.sql` SQL Editor'de çalıştırılmalıdır.
+Owner, panel → Ayarlar → WhatsApp ayarları sayfasından modu seçer: kapalı (varsayılan), sadece elle, otomatik. Önce `0008_whatsapp.sql`, `0009_whatsapp_minutes.sql` ve `0010_whatsapp_baileys.sql` SQL Editor'de sırayla çalıştırılmalıdır.
 
 **Elle:** Gelecekteki onaylı randevularda "WhatsApp'tan hatırlat" butonu çıkar. Dükkânın kendi WhatsApp'ını hazır mesajla açar ve kaydı tutar. Ek kurulum gerekmez.
 
@@ -124,7 +124,50 @@ Owner, panel → Ayarlar → WhatsApp ayarları sayfasından modu seçer: kapal�
 
 **Bugünün WhatsApp listesi** (`/panel/whatsapp`, owner ve staff): günün randevuları, hatırlatma zamanı ve durumu (bekliyor, gönderildi, hata, elle hatırlatıldı, gönderilmeyecek). Liste ayrı saklanmaz, randevulardan hesaplanır; 30 saniyede bir yenilenir ve gece yarısı yeni güne geçer. WhatsApp kapalıyken menüde görünmez.
 
-**Otomatik:** WhatsApp Business Cloud API kullanır. Bütün dükkânların mesajları ortam değişkenlerindeki tek numaradan gider; şablonda dükkân adını kullanın.
+**Otomatik:** Owner gönderim yolunu seçer: kendi numarası (Baileys, varsayılan) ya da WhatsApp Business Cloud API.
+
+### Kendi numaram (Baileys)
+
+> **Numara kapatılabilir.** Baileys resmî bir WhatsApp ürünü değildir. WhatsApp, otomatik mesaj gönderen numarayı geçici ya da kalıcı kapatabilir. Beklemeler ve günlük limit riski azaltır, ortadan kaldırmaz.
+
+Mesajları `worker/` klasöründeki, sürekli çalışan servis gönderir; Vercel'de çalışmaz. Servis çalışırken owner ayarlardan "Numarayı bağla"ya basar, çıkan QR'ı dükkânın telefonuyla okutur ve otomatik modu seçer.
+
+- Her dükkânın sırası ayrıdır. Dakikada bir bakılır, iki mesaj arasında 45–180 saniye beklenir (bir dükkândan saatte yaklaşık 30 mesaj). Günlük üst sınır 50'dir.
+- Randevu veritabanında kilitlenerek alınır; iptal, mod ve numara kilidi göndermeden hemen önce yeniden denetlenir.
+- "Gönderildi", WhatsApp sunucusunun mesajı kabul ettiği anlamına gelir. Onayı gelmeyen mesaj yeniden gönderilmez, listede hata görünür.
+- Bağlantı koparsa ya da servis çökerse gönderim durur, panel elle hatırlatmaya yönlendirir. Geçici kopmada servis kendisi yeniden bağlanır; WhatsApp bağlantıyı kapattıysa owner'ın yeniden bağlaması gerekir.
+- Oturum anahtarları `whatsapp_session_keys` tablosunda şifreli durur; yeniden deploy QR istemez. Gelen mesajlar kaydedilmez.
+
+**Servisin ortam değişkenleri** (`worker/.env.example`):
+
+| Değişken | Değer |
+| --- | --- |
+| `SUPABASE_URL` | `NEXT_PUBLIC_SUPABASE_URL` ile aynı |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role key |
+| `WHATSAPP_SESSION_KEY` | `openssl rand -base64 32` çıktısı. Saklayın: değişirse bütün dükkânlar numarayı yeniden bağlar |
+
+**Railway**
+
+1. New Project → Deploy from GitHub repo → bu repo. Servisin **Root Directory** ayarını boş bırakın (servis `lib/` klasörünü de kullanır).
+2. Variables: yukarıdaki üç değişken ve `RAILWAY_DOCKERFILE_PATH=worker/Dockerfile`.
+3. Settings: bölgeyi Supabase'e yakın seçin, tek kopya (replica) çalıştırın ve uyku modunu (Serverless) kapalı tutun. Alan adı (domain) gerekmez.
+4. Deploy edin; logda `servis başladı` görünmelidir. Ücretsiz plan uyuyan uygulamalar içindir; Hobby ayda 5 dolardan başlar.
+
+**Render**
+
+1. New → Background Worker → bu repo. Language: Docker, Dockerfile Path: `worker/Dockerfile`, Root Directory boş.
+2. Environment: yukarıdaki üç değişken. Ücretli bir plan seçin; Background Worker'ın ücretsiz planı yoktur.
+3. Deploy edin; logda `servis başladı` görünmelidir.
+
+Yalnızca birini kullanın. İki kopya çalışsa da bir numarayı aynı anda tek kopya kullanır (60 saniyelik kilit). Servis çökerse platform yeniden başlatır ve numara en geç bir dakikada devralınır.
+
+**Yerelde:** `cd worker && npm install && npm run build && node --env-file=.env dist/index.js`. Canlı veritabanına bağlanırsa **gerçek mesaj gönderir**.
+
+**Baileys güncellemesi:** Sürüm `worker/package.json` içinde sabittir. WhatsApp tarafındaki bir değişiklik bağlantıyı bozarsa yeni sürümü önce bir deneme numarasıyla sınayın.
+
+### WhatsApp Business Cloud API
+
+Bütün dükkânların mesajları ortam değişkenlerindeki tek numaradan gider; şablonda dükkân adını kullanın.
 
 1. Meta'da bir WhatsApp Business hesabı, gönderen numara ve ödeme yöntemi tanımlayın. `whatsapp_business_messaging` izinli kalıcı bir sistem kullanıcısı anahtarı oluşturun.
 2. WhatsApp Manager'da "utility" kategorisinde bir şablon oluşturup onaylatın. Yalnızca gövde değişkenleri desteklenir. Örnek: `Merhaba {{1}}, {{2}} randevunuzu hatırlatırız: {{3}}, saat {{4}}.`

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { FailureKind, SendResult, WhatsAppProvider } from "@/lib/whatsapp/provider";
+import type { FailureKind, SendResult, TemplateProvider } from "@/lib/whatsapp/provider";
 import { runReminders, type ClaimedReminder, type ReminderStore } from "@/lib/whatsapp/runner";
 
 function reminder(id: string, shop = "a"): ClaimedReminder {
@@ -27,7 +27,7 @@ function setup(queue: ClaimedReminder[], results: SendResult[], now: () => numbe
     clearFailures: vi.fn<ReminderStore["clearFailures"]>(async () => {}),
   };
   const provider = {
-    sendTemplate: vi.fn<WhatsAppProvider["sendTemplate"]>(async () => results.shift() as SendResult),
+    send: vi.fn<TemplateProvider["send"]>(async () => results.shift() as SendResult),
   };
   const sleep = vi.fn<(ms: number) => Promise<void>>(async () => {});
   const run = () =>
@@ -49,7 +49,7 @@ describe("runReminders", () => {
     const t = setup([reminder("1"), reminder("2")], [sent, sent]);
     expect(await t.run()).toEqual({ sent: 2, failed: 0, unknown: 0, stopped: null });
     expect(t.sleep.mock.calls).toEqual([[2000], [2000]]);
-    expect(t.provider.sendTemplate.mock.calls[0][0].values.saat).toBe("14:00");
+    expect(t.provider.send.mock.calls[0][0].values.saat).toBe("14:00");
     expect(t.store.clearFailures).toHaveBeenCalledTimes(1);
   });
 
@@ -62,7 +62,7 @@ describe("runReminders", () => {
         null,
         expect.objectContaining({ kind: "account" }),
       );
-      expect(t.provider.sendTemplate).toHaveBeenCalledTimes(1);
+      expect(t.provider.send).toHaveBeenCalledTimes(1);
     }
   });
 

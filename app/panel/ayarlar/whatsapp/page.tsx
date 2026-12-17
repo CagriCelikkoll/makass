@@ -18,6 +18,7 @@ export default async function WhatsAppSettingsPage() {
       initial={data.form}
       available={data.available}
       configured={data.configured}
+      connection={data.connection}
       problem={data.problem}
       daily={data.daily}
       preview={data.preview}

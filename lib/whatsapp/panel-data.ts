@@ -5,8 +5,18 @@ import { shopToday } from "@/lib/booking-days";
 import { requirePanelShop } from "@/lib/panel-auth";
 import { dayBounds, serviceName, type PanelAppointment } from "@/lib/panel-data";
 import { toWhatsAppHref } from "@/lib/phone";
-import type { WhatsAppMessageStatus, WhatsAppMode, WhatsAppSettings } from "@/lib/types";
+import type {
+  WhatsAppMessageStatus,
+  WhatsAppMode,
+  WhatsAppProviderName,
+  WhatsAppSettings,
+} from "@/lib/types";
 import { whatsAppConfig } from "@/lib/whatsapp/config";
+import {
+  connectionView,
+  type ConnectionView,
+  type WhatsAppConnectionRow,
+} from "@/lib/whatsapp/connection";
 import {
   DEFAULT_MANUAL_TEMPLATE,
   messageValues,
@@ -22,7 +32,7 @@ import {
 import { dailyRunWindow } from "@/lib/whatsapp/schedule";
 
 const SETTINGS_COLUMNS =
-  "shop_id, mode, daily_limit, send_from, send_until, remind_before_minutes, manual_template, template_name, template_language, template_variables, updated_at";
+  "shop_id, mode, provider, daily_limit, send_from, send_until, remind_before_minutes, manual_template, template_name, template_language, template_variables, updated_at";
 
 export type AppointmentReminder = {
   /** wa.me bağlantısı; hatırlatılamayan (geçmiş, iptal, telefonsuz) randevuda null. */
@@ -38,6 +48,7 @@ export type WhatsAppDay = {
 
 export type WhatsAppSettingsForm = {
   mode: WhatsAppMode;
+  provider: WhatsAppProviderName;
   dailyLimit: number;
   sendFrom: string;
   sendUntil: string;
@@ -72,10 +83,23 @@ async function loadSettings(access: Access) {
   return { settings: data as WhatsAppSettings | null, error };
 }
 
+export async function loadConnection(access: Access): Promise<ConnectionView> {
+  const { data } = await access.supabase
+    .from("whatsapp_connections")
+    .select("desired, status, phone, reason, requested_at, lease_until")
+    .eq("shop_id", access.shop.id)
+    .maybeSingle();
+  return connectionView(data as WhatsAppConnectionRow | null, new Date());
+}
+
 /** Otomatik mod seçiliyken gönderimi durduran sorun; yoksa null. */
 async function autoProblem(access: Access, settings: WhatsAppSettings) {
   if (settings.mode !== "auto") return null;
-  if (!whatsAppConfig()) {
+  const baileys = settings.provider === "baileys";
+  if (baileys) {
+    const { problem } = await loadConnection(access);
+    if (problem) return { reason: problem, detail: null };
+  } else if (!whatsAppConfig()) {
     return { reason: "Sunucuda WhatsApp API bilgileri eksik.", detail: null };
   }
 
@@ -88,7 +112,9 @@ async function autoProblem(access: Access, settings: WhatsAppSettings) {
   // Arızadan sonra ayar değiştiyse sonraki denemeye kadar uyarı gösterilmez.
   if (!failure || Date.parse(failure.occurred_at) < Date.parse(settings.updated_at)) return null;
   return {
-    reason: FAILURE_REASONS[failure.kind] ?? FAILURE_REASONS.account,
+    reason: baileys
+      ? "WhatsApp son mesajları kabul etmedi; gönderime bir saat ara verildi."
+      : (FAILURE_REASONS[failure.kind] ?? FAILURE_REASONS.account),
     detail: [failure.error_code, failure.error_message].filter(Boolean).join(": ") || null,
   };
 }
@@ -249,7 +275,8 @@ export async function loadWhatsAppList() {
 
   const sentCount = usage.data?.sent_count ?? 0;
   const limitReached = mode === "auto" && sentCount >= settings.daily_limit;
-  const daily = mode === "auto" ? dailyRunWindow(timeZone, now) : null;
+  const daily =
+    mode === "auto" && settings.provider === "cloud" ? dailyRunWindow(timeZone, now) : null;
   const label = (at: string | Date) =>
     formatInTimeZone(at, timeZone, shopToday(new Date(at), timeZone) === today ? "HH:mm" : "d MMM HH:mm", {
       locale: tr,
@@ -326,6 +353,7 @@ export async function loadWhatsAppSettings() {
   const { settings, error } = await loadSettings(access);
   const form: WhatsAppSettingsForm = {
     mode: settings?.mode ?? "off",
+    provider: settings?.provider ?? "baileys",
     dailyLimit: settings?.daily_limit ?? 30,
     sendFrom: settings?.send_from.slice(0, 5) ?? "10:00",
     sendUntil: settings?.send_until.slice(0, 5) ?? "20:00",
@@ -342,6 +370,7 @@ export async function loadWhatsAppSettings() {
     available: !error,
     form,
     configured: whatsAppConfig() !== null,
+    connection: await loadConnection(access),
     problem: settings ? await autoProblem(access, settings) : null,
     daily: dailyRunWindow(access.shop.timezone, new Date()),
     preview: messageValues({

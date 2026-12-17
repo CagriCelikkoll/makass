@@ -1,4 +1,9 @@
-import type { FailureKind, SendResult, TemplateMessage, WhatsAppProvider } from "@/lib/whatsapp/provider";
+import type {
+  FailureKind,
+  SendResult,
+  TemplateMessage,
+  TemplateProvider,
+} from "@/lib/whatsapp/provider";
 
 const GRAPH_API_VERSION = "v27.0";
 const TIMEOUT_MS = 15_000;
@@ -52,9 +57,9 @@ export function classifyError(code: number, httpStatus: number): FailureKind {
 export function createCloudApiProvider(
   config: CloudApiConfig,
   fetcher: typeof fetch = fetch,
-): WhatsAppProvider {
+): TemplateProvider {
   return {
-    async sendTemplate(message): Promise<SendResult> {
+    async send(message): Promise<SendResult> {
       let response: Response;
       let body: unknown;
       try {

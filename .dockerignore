@@ -1,0 +1,7 @@
+# Yalnızca worker/Dockerfile için: imaja lib ve worker dışında bir şey girmez.
+*
+!lib
+!worker
+**/node_modules
+**/dist
+**/.env*

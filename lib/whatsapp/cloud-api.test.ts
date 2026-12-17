@@ -54,10 +54,10 @@ describe("buildTemplatePayload", () => {
   });
 });
 
-describe("sendTemplate", () => {
+describe("send", () => {
   it("kabul edilen mesajın kimliğini döner", async () => {
     const { provider, fetcher } = providerWith({ messages: [{ id: "wamid.1" }] });
-    expect(await provider.sendTemplate(message)).toEqual({ status: "sent", messageId: "wamid.1" });
+    expect(await provider.send(message)).toEqual({ status: "sent", messageId: "wamid.1" });
     const [url, init] = fetcher.mock.calls[0];
     expect(url).toMatch(/^https:\/\/graph\.facebook\.com\/v\d+\.0\/123\/messages$/);
     expect(init?.headers).toMatchObject({ Authorization: "Bearer gizli" });
@@ -65,7 +65,7 @@ describe("sendTemplate", () => {
 
   it("Meta hatasını sınıflandırır", async () => {
     const { provider } = providerWith({ error: { code: 190, message: "expired" } }, 401);
-    expect(await provider.sendTemplate(message)).toEqual({
+    expect(await provider.send(message)).toEqual({
       status: "failed",
       kind: "account",
       code: "190",
@@ -77,8 +77,8 @@ describe("sendTemplate", () => {
     const broken = createCloudApiProvider({ accessToken: "x", phoneNumberId: "1" }, async () => {
       throw new TypeError("network");
     });
-    expect((await broken.sendTemplate(message)).status).toBe("unknown");
-    expect((await providerWith({}, 502).provider.sendTemplate(message)).status).toBe("unknown");
+    expect((await broken.send(message)).status).toBe("unknown");
+    expect((await providerWith({}, 502).provider.send(message)).status).toBe("unknown");
   });
 });
 

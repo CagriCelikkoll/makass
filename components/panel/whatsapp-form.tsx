@@ -5,11 +5,17 @@ import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { updateWhatsAppSettings } from "@/app/panel/whatsapp-actions";
+import { WhatsAppConnectionCard } from "@/components/panel/whatsapp-connection";
 import { TimeSelect } from "@/components/time-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import {
+  BAILEYS_DAILY_MAX,
+  CLOUD_DAILY_MAX,
+  type ConnectionView,
+} from "@/lib/whatsapp/connection";
 import {
   MANUAL_TEMPLATE_MAX,
   MESSAGE_FIELDS,
@@ -47,7 +53,20 @@ const MODES = [
   {
     value: "auto",
     label: "Otomatik",
-    help: "Mesajlar WhatsApp Business API ile kendiliğinden gider; elle hatırlatma butonu da kalır.",
+    help: "Mesajlar kendiliğinden gider; elle hatırlatma butonu da kalır.",
+  },
+] as const;
+
+const PROVIDERS = [
+  {
+    value: "baileys",
+    label: "Kendi numaram (Baileys)",
+    help: "Dükkânın WhatsApp numarası QR ile bağlanır; mesaj aşağıdaki metinle o numaradan gider.",
+  },
+  {
+    value: "cloud",
+    label: "WhatsApp Business Cloud API",
+    help: "Meta'nın resmî yolu. Onaylı mesaj şablonu gerekir.",
   },
 ] as const;
 
@@ -55,6 +74,7 @@ export function WhatsAppForm({
   initial,
   available,
   configured,
+  connection,
   problem,
   daily,
   preview,
@@ -62,7 +82,9 @@ export function WhatsAppForm({
   initial: WhatsAppSettingsForm;
   /** false: veritabanında WhatsApp tabloları yok (0008 çalışmadı). */
   available: boolean;
+  /** Cloud API bilgileri sunucuda tanımlı. */
   configured: boolean;
+  connection: ConnectionView;
   problem: { reason: string; detail: string | null } | null;
   /** Cron günde bir kez çalışıyorsa çalıştığı saat aralığı. */
   daily: { from: string; until: string } | null;
@@ -73,6 +95,14 @@ export function WhatsAppForm({
   const [customUnit, setCustomUnit] = useState(initial.remindBeforeMinutes % 60 === 0 ? 60 : 1);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [connected, setConnected] = useState(connection.state === "connected");
+
+  const cloud = form.provider === "cloud";
+  // Açık olan otomatik mod, bağlantı koptu diye seçilemez görünmez.
+  const autoAvailable = cloud
+    ? configured
+    : connected || (initial.mode === "auto" && initial.provider === "baileys");
+  const dailyCloud = cloud ? daily : null;
 
   function update(patch: Partial<WhatsAppSettingsForm>) {
     setForm((current) => ({ ...current, ...patch }));
@@ -116,13 +146,50 @@ export function WhatsAppForm({
       ) : (
         <form className="flex flex-col gap-10" onSubmit={submit}>
           <fieldset className="flex flex-col gap-3">
+            <legend className="panel-eyebrow mb-3">Otomatik gönderim yolu</legend>
+            {PROVIDERS.map((provider) => (
+              <label key={provider.value} className="flex items-start gap-3 rounded-xl border p-3">
+                <input
+                  type="radio"
+                  name="whatsapp-provider"
+                  value={provider.value}
+                  checked={form.provider === provider.value}
+                  onChange={() =>
+                    update({
+                      provider: provider.value,
+                      dailyLimit:
+                        provider.value === "baileys"
+                          ? Math.min(form.dailyLimit, BAILEYS_DAILY_MAX)
+                          : form.dailyLimit,
+                    })
+                  }
+                  className="mt-0.5 size-5 shrink-0"
+                  style={{ accentColor: "var(--site-brand)" }}
+                />
+                <span className="flex flex-col gap-1">
+                  <span className="font-medium">{provider.label}</span>
+                  <span className="text-sm text-muted-foreground">{provider.help}</span>
+                </span>
+              </label>
+            ))}
+            {cloud ? null : (
+              <WhatsAppConnectionCard initial={connection} onConnectedChange={setConnected} />
+            )}
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-3">
             <legend className="panel-eyebrow mb-3">Mod</legend>
-            {!configured ? (
+            {!cloud && !autoAvailable ? (
+              <p className="text-sm text-muted-foreground">
+                Otomatik mod, numaranız bağlanınca seçilebilir.
+              </p>
+            ) : null}
+            {cloud && !configured ? (
               <p role="status" className="site-alert rounded-xl border border-current p-3 text-sm">
                 Sunucuda WhatsApp API bilgileri eksik; otomatik mod seçilemez.
               </p>
             ) : null}
-            {problem && configured ? (
+            {problem && form.provider === initial.provider && (cloud ? configured : connected) ? (
               <div role="status" className="site-alert rounded-xl border border-current p-3 text-sm">
                 <p>
                   Otomatik gönderim çalışmıyor: {problem.reason} Bu sırada müşterilere elle
@@ -134,7 +201,7 @@ export function WhatsAppForm({
               </div>
             ) : null}
             {MODES.map((mode) => {
-              const disabled = mode.value === "auto" && !configured;
+              const disabled = mode.value === "auto" && !autoAvailable;
               return (
                 <label
                   key={mode.value}
@@ -163,7 +230,7 @@ export function WhatsAppForm({
           </fieldset>
 
           <section className="flex flex-col gap-3">
-            <h2 className="panel-eyebrow">Elle hatırlatma metni</h2>
+            <h2 className="panel-eyebrow">{cloud ? "Elle hatırlatma metni" : "Hatırlatma metni"}</h2>
             <Label htmlFor="manual-template">Mesaj</Label>
             <textarea
               id="manual-template"
@@ -204,7 +271,9 @@ export function WhatsAppForm({
                   <option
                     key={preset.minutes}
                     value={preset.minutes}
-                    disabled={form.mode === "auto" && daily !== null && preset.minutes < 24 * 60}
+                    disabled={
+                      form.mode === "auto" && dailyCloud !== null && preset.minutes < 24 * 60
+                    }
                   >
                     {preset.label}
                   </option>
@@ -255,11 +324,17 @@ export function WhatsAppForm({
           {form.mode === "auto" ? (
             <section className="flex flex-col gap-3">
               <h2 className="panel-eyebrow">Otomatik gönderim</h2>
-              {daily ? (
+              {dailyCloud ? (
                 <p className="text-sm text-muted-foreground">
-                  Gönderim günde bir kez, {daily.from}–{daily.until} arasında başlar.
+                  Gönderim günde bir kez, {dailyCloud.from}–{dailyCloud.until} arasında başlar.
                 </p>
               ) : null}
+              {cloud ? null : (
+                <p className="text-sm text-muted-foreground">
+                  Mesajlar arasında 45–180 saniye beklenir; aynı saate yığılan hatırlatmalar
+                  gecikebilir.
+                </p>
+              )}
               <p className="text-sm text-muted-foreground">
                 Randevusunu hatırlatma zamanından sonra alan müşteriye otomatik mesaj gitmez.
               </p>
@@ -286,13 +361,18 @@ export function WhatsAppForm({
                 id="daily-limit"
                 type="number"
                 min={1}
-                max={200}
+                max={cloud ? CLOUD_DAILY_MAX : BAILEYS_DAILY_MAX}
                 required
                 value={form.dailyLimit || ""}
                 onChange={(event) => update({ dailyLimit: Number(event.target.value) })}
                 className="h-12 px-3"
               />
+            </section>
+          ) : null}
 
+          {form.mode === "auto" && cloud ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="panel-eyebrow">Meta şablonu</h2>
               <Label htmlFor="template-name">Meta onaylı şablon adı</Label>
               <Input
                 id="template-name"
