@@ -148,10 +148,12 @@ Mesajları `worker/` klasöründeki, sürekli çalışan servis gönderir; Verce
 
 **Railway**
 
-1. New Project → Deploy from GitHub repo → bu repo. Servisin **Root Directory** ayarını boş bırakın (servis `lib/` klasörünü de kullanır).
+1. New Project → Deploy from GitHub repo → bu repo. Servisin **Root Directory** ayarını boş bırakın (servis `lib/` klasörünü de kullanır). **Start Command** da boş kalsın; komut Dockerfile'dadır. Volume gerekmez, oturum veritabanındadır.
 2. Variables: yukarıdaki üç değişken ve `RAILWAY_DOCKERFILE_PATH=worker/Dockerfile`.
 3. Settings: bölgeyi Supabase'e yakın seçin, tek kopya (replica) çalıştırın ve uyku modunu (Serverless) kapalı tutun. Alan adı (domain) gerekmez.
 4. Deploy edin; logda `servis başladı` görünmelidir. Ücretsiz plan uyuyan uygulamalar içindir; Hobby ayda 5 dolardan başlar.
+
+Derleme logunda `npm install` ya da `next build` görünüyorsa `RAILWAY_DOCKERFILE_PATH` okunmamıştır: Railway servis yerine siteyi derliyordur.
 
 **Render**
 

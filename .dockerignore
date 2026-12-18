@@ -1,7 +1,7 @@
-# Yalnızca worker/Dockerfile için: imaja lib ve worker dışında bir şey girmez.
-*
-!lib
-!worker
+# Derlemeye gitmeyenler. "*" ile her şeyi dışlamayın: Railway bu dosyayı kökteki
+# package.json ile yaptığı derlemelerde de uygular.
+.git
 **/node_modules
+**/.next
 **/dist
 **/.env*
